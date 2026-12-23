@@ -1,0 +1,348 @@
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index ff08e8e..e5b3356 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -53,6 +53,7 @@ android {
+     compileSdk = libs.versions.compileSdk.get().toInt()
+ 
+     defaultConfig {
++        ndk { abiFilters += "armeabi-v7a" }
+         applicationId = "com.irvingguerra.litedash"
+         minSdk = libs.versions.minSdk.get().toInt()
+         targetSdk = libs.versions.targetSdk.get().toInt()
+@@ -158,6 +159,9 @@ kotlin {
+ }
+ 
+ dependencies {
++    implementation("com.google.android.filament:filament-android:1.56.0")
++    implementation("com.google.android.filament:gltfio-android:1.56.0")
++    implementation("com.google.android.filament:filament-utils-android:1.56.0")
+     // El módulo Pro, si está (ver settings.gradle.kts).
+     if (findProject(":pro") != null) implementation(project(":pro"))
+     implementation(project(":core:ui"))
+diff --git a/app/proguard-rules.pro b/app/proguard-rules.pro
+index 7e12458..6752de8 100644
+--- a/app/proguard-rules.pro
++++ b/app/proguard-rules.pro
+@@ -14,3 +14,5 @@
+ # La canción del reproductor de fábrica NWD viene en sus avisos con este nombre de clase: sin ella no se lee ningún extra.
+ -keepnames class com.acloud.newinterface.MusicBean
+ -keepclassmembers class com.acloud.newinterface.MusicBean { public static final ** CREATOR; }
++
++-keep class com.google.android.filament.** { *; }
+diff --git a/app/src/main/java/com/irvingguerra/litedash/Car3DView.kt b/app/src/main/java/com/irvingguerra/litedash/Car3DView.kt
+new file mode 100644
+index 0000000..6998c28
+--- /dev/null
++++ b/app/src/main/java/com/irvingguerra/litedash/Car3DView.kt
+@@ -0,0 +1,132 @@
++package com.irvingguerra.litedash
++
++import android.content.Context
++import android.opengl.Matrix
++import android.view.TextureView
++import androidx.compose.runtime.*
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.viewinterop.AndroidView
++import com.google.android.filament.*
++import com.google.android.filament.android.UiHelper
++import com.google.android.filament.utils.KTX1Loader
++import com.google.android.filament.utils.ModelViewer
++import com.google.android.filament.utils.Utils
++import org.json.JSONObject
++import java.io.File
++import java.nio.ByteBuffer
++
++/** Files: Android/data/<package>/files/car3d/car.glb and optional hinges.json. */
++internal fun car3dModel(context: Context): File? =
++    context.getExternalFilesDir("car3d")?.let { File(it, "car.glb") }?.takeIf { it.isFile }
++
++private class Hinge(val node: String, val axis: FloatArray, val angle: Float)
++
++private val defaultHinges = mapOf(
++    Door.FRONT_LEFT to Hinge("Hinge_door_fl", floatArrayOf(0f, 1f, 0f), -60f),
++    Door.FRONT_RIGHT to Hinge("Hinge_door_fr", floatArrayOf(0f, 1f, 0f), 60f),
++    Door.REAR_LEFT to Hinge("Hinge_door_rl", floatArrayOf(0f, 1f, 0f), -60f),
++    Door.REAR_RIGHT to Hinge("Hinge_door_rr", floatArrayOf(0f, 1f, 0f), 60f),
++    Door.TRUNK to Hinge("Hinge_tailgate", floatArrayOf(1f, 0f, 0f), 70f),
++)
++
++private fun hinges(file: File): Map<Door, Hinge> {
++    val json = runCatching { JSONObject(file.readText()) }.getOrNull() ?: return defaultHinges
++    return defaultHinges.mapValues { (door, d) ->
++        val o = json.optJSONObject(door.name) ?: return@mapValues d
++        val a = o.optJSONArray("axis")
++        Hinge(
++            o.optString("node", d.node),
++            if (a != null && a.length() == 3) FloatArray(3) { a.optDouble(it).toFloat() } else d.axis,
++            o.optDouble("angle", d.angle.toDouble()).toFloat(),
++        )
++    }
++}
++
++/** Warm key from the front, cool fill from behind, and an environment for paint reflections. */
++private fun studioLight(v: ModelViewer, env: File) {
++    val lights = v.engine.lightManager
++    val key = lights.getInstance(v.light)
++    lights.setDirection(key, -0.5f, -1f, -0.6f)
++    lights.setColor(key, 1f, 0.96f, 0.9f)
++    lights.setIntensity(key, 70_000f)
++
++    val fill = EntityManager.get().create()
++    LightManager.Builder(LightManager.Type.DIRECTIONAL)
++        .direction(0.8f, -0.3f, 0.5f).color(0.75f, 0.83f, 1f).intensity(25_000f).castShadows(false)
++        .build(v.engine, fill)
++    v.scene.addEntity(fill)
++
++    // With env_ibl.ktx you get real reflections; without it, a soft sky-to-floor gradient.
++    val fromFile = runCatching { KTX1Loader.createIndirectLight(v.engine, ByteBuffer.wrap(env.readBytes())) }.getOrNull()
++    v.scene.indirectLight = (fromFile ?: IndirectLight.Builder()
++        .irradiance(2, floatArrayOf(0.8f, 0.8f, 0.85f, 0.45f, 0.45f, 0.5f, 0f, 0f, 0f, 0f, 0f, 0f))
++        .build(v.engine)).apply { intensity = 30_000f }
++    v.view.antiAliasing = com.google.android.filament.View.AntiAliasing.FXAA
++}
++
++@Composable
++internal fun Car3DView(model: File, open: Set<Door>, modifier: Modifier = Modifier) {
++    val currentOpen by rememberUpdatedState(open)
++    var viewer by remember { mutableStateOf<ModelViewer?>(null) }
++    var touched by remember { mutableLongStateOf(0L) }
++
++    AndroidView(modifier = modifier, factory = { context ->
++        Utils.init()
++        val texture = TextureView(context).apply { isOpaque = false }
++        val helper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK).apply { isOpaque = false }
++        ModelViewer(texture, uiHelper = helper).also { v ->
++            v.view.blendMode = com.google.android.filament.View.BlendMode.TRANSLUCENT
++            v.renderer.clearOptions = Renderer.ClearOptions().apply { clear = true }
++            v.scene.skybox = null
++            studioLight(v, File(model.parentFile, "env_ibl.ktx"))
++            runCatching {
++                v.loadModelGlb(ByteBuffer.wrap(model.readBytes()))
++                v.transformToUnitCube()
++            }
++            texture.setOnTouchListener { _, event ->
++                v.onTouchEvent(event)
++                touched = System.nanoTime()
++                true
++            }
++            viewer = v
++        }
++        texture
++    })
++
++    LaunchedEffect(viewer) {
++        val v = viewer ?: return@LaunchedEffect
++        val asset = v.asset ?: return@LaunchedEffect
++        val tm = v.engine.transformManager
++        // Door -> (transform instance, closed matrix, hinge)
++        val parts = hinges(File(model.parentFile, "hinges.json")).mapNotNull { (door, h) ->
++            val entity = asset.getFirstEntityByName(h.node)
++            if (entity == 0) return@mapNotNull null
++            val i = tm.getInstance(entity)
++            door to Triple(i, tm.getTransform(i, FloatArray(16)), h)
++        }
++        val progress = parts.associate { it.first to 0f }.toMutableMap()
++        val start = System.nanoTime()
++        var last = start
++        while (true) {
++            withFrameNanos { now ->
++                val step = ((now - last) / 450_000_000f).coerceIn(0f, 1f)
++                last = now
++                var moving = false
++                for ((door, part) in parts) {
++                    val target = if (door in currentOpen) 1f else 0f
++                    val p = progress.getValue(door)
++                    if (p == target) continue
++                    val next = if (target > p) minOf(target, p + step) else maxOf(target, p - step)
++                    progress[door] = next
++                    moving = true
++                    val (instance, closed, h) = part
++                    val m = closed.copyOf()
++                    Matrix.rotateM(m, 0, h.angle * next, h.axis[0], h.axis[1], h.axis[2])
++                    tm.setTransform(instance, m)
++                }
++                // Draw only while loading, moving or being turned: idle costs no GPU.
++                if (moving || now - start < 5_000_000_000L || now - touched < 1_000_000_000L) v.render(now)
++            }
++        }
++    }
++}
+diff --git a/app/src/main/java/com/irvingguerra/litedash/CarTestBar.kt b/app/src/main/java/com/irvingguerra/litedash/CarTestBar.kt
+new file mode 100644
+index 0000000..48b46d7
+--- /dev/null
++++ b/app/src/main/java/com/irvingguerra/litedash/CarTestBar.kt
+@@ -0,0 +1,72 @@
++package com.irvingguerra.litedash
++
++import android.content.Context
++import android.net.Uri
++import android.widget.Toast
++import androidx.activity.compose.rememberLauncherForActivityResult
++import androidx.activity.result.contract.ActivityResultContracts
++import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.horizontalScroll
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.runtime.*
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.unit.dp
++import com.irvingguerra.litedash.core.ui.Label
++import com.irvingguerra.litedash.core.ui.LocalColors
++import com.irvingguerra.litedash.core.ui.Typography
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.withContext
++import java.io.File
++
++/** Copies the picked file to car3d/car.glb; false if it isn't a GLB. */
++private fun importGlb(context: Context, uri: Uri): Boolean = runCatching {
++    val dir = context.getExternalFilesDir("car3d")!!
++    val temp = File(dir, "import.tmp")
++    context.contentResolver.openInputStream(uri)!!.use { input -> temp.outputStream().use { input.copyTo(it) } }
++    val magic = ByteArray(4)
++    temp.inputStream().use { it.read(magic) }
++    if (String(magic) != "glTF") { temp.delete(); return false }
++    temp.renameTo(File(dir, "car.glb"))
++}.getOrDefault(false)
++
++/** "Load GLB" plus one switch per door to test without the car. */
++@Composable
++internal fun CarTestBar(test: Set<Door>, onTest: (Set<Door>) -> Unit, onLoaded: () -> Unit, modifier: Modifier = Modifier) {
++    val context = LocalContext.current
++    val scope = rememberCoroutineScope()
++    val colors = LocalColors.current
++    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
++        if (uri != null) scope.launch {
++            if (withContext(Dispatchers.IO) { importGlb(context, uri) }) onLoaded()
++            else Toast.makeText(context, "Not a .glb file", Toast.LENGTH_LONG).show()
++        }
++    }
++
++    @Composable
++    fun chip(text: String, on: Boolean, click: () -> Unit) {
++        val tint = if (on) colors.warning else colors.textMuted
++        Label(
++            text, Typography.small, tint, maxLines = 1,
++            modifier = Modifier.background(tint.copy(alpha = 0.18f), RoundedCornerShape(50))
++                .clickable(onClick = click).padding(horizontal = 14.dp, vertical = 10.dp),
++        )
++    }
++
++    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
++        chip("Load GLB", false) {
++            runCatching { picker.launch("*/*") }
++                .onFailure { Toast.makeText(context, "No file manager found", Toast.LENGTH_LONG).show() }
++        }
++        listOf("FL" to Door.FRONT_LEFT, "FR" to Door.FRONT_RIGHT, "RL" to Door.REAR_LEFT, "RR" to Door.REAR_RIGHT, "Boot" to Door.TRUNK)
++            .forEach { (name, door) ->
++                chip(name, door in test) { onTest(if (door in test) test - door else test + door) }
++            }
++    }
++}
+diff --git a/app/src/main/java/com/irvingguerra/litedash/DoorsTopView.kt b/app/src/main/java/com/irvingguerra/litedash/DoorsTopView.kt
+new file mode 100644
+index 0000000..be48902
+--- /dev/null
++++ b/app/src/main/java/com/irvingguerra/litedash/DoorsTopView.kt
+@@ -0,0 +1,55 @@
++package com.irvingguerra.litedash
++
++import androidx.compose.animation.core.animateFloatAsState
++import androidx.compose.animation.core.tween
++import androidx.compose.foundation.Canvas
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.aspectRatio
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.graphics.StrokeCap
++import androidx.compose.ui.graphics.drawscope.rotate
++import com.irvingguerra.litedash.core.ui.LocalColors
++import com.irvingguerra.litedash.feature.car.CAR_TOP_ASPECT
++
++/** Your car from above, with the open doors swinging out from their front hinge. */
++@Composable
++internal fun DoorsTopView(d: Dependencies, open: Set<Door>, modifier: Modifier = Modifier) {
++    val color = LocalColors.current.warning
++    val swing = Door.entries.associateWith { door ->
++        val value by animateFloatAsState(if (door in open) 1f else 0f, tween(450), label = door.name)
++        value
++    }
++    Box(modifier, contentAlignment = Alignment.Center) {
++        Box(Modifier.aspectRatio(CAR_TOP_ASPECT)) {
++            MyCarTop(d, Modifier.fillMaxSize())
++            Canvas(Modifier.fillMaxSize()) {
++                val w = size.width
++                val h = size.height
++                val stroke = w * 0.045f
++                fun door(t: Float, x: Float, y: Float, length: Float, side: Float) {
++                    if (t <= 0f) return
++                    val hinge = Offset(w * x, h * y)
++                    // side: +1 left (clockwise goes outward), -1 right
++                    rotate(55f * t * side, hinge) {
++                        drawLine(color, hinge, Offset(hinge.x, hinge.y + h * length), stroke, StrokeCap.Round)
++                    }
++                }
++                door(swing.getValue(Door.FRONT_LEFT), 0.08f, 0.36f, 0.17f, 1f)
++                door(swing.getValue(Door.FRONT_RIGHT), 0.92f, 0.36f, 0.17f, -1f)
++                door(swing.getValue(Door.REAR_LEFT), 0.08f, 0.55f, 0.15f, 1f)
++                door(swing.getValue(Door.REAR_RIGHT), 0.92f, 0.55f, 0.15f, -1f)
++                // Tailgate: slides out behind the car (seen from above).
++                val t = swing.getValue(Door.TRUNK)
++                if (t > 0f) {
++                    val y = h * (0.94f + 0.05f * t)
++                    drawLine(color, Offset(w * 0.22f, y), Offset(w * 0.78f, y), stroke, StrokeCap.Round)
++                }
++            }
++        }
++    }
++}
+diff --git a/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt b/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
+index 2271ecc..e5b12d3 100644
+--- a/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
++++ b/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
+@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.safeDrawing
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+@@ -73,9 +74,16 @@ fun HomeCar(
+         onStopOrDispose { visible = false }
+     }
+     val spin = pkg != null && d.prefs.carSpin && !covered && visible
+-    val doors = rememberOpenDoors(d, shown = !LocalHomeCovered.current)
++    var test by remember { mutableStateOf(emptySet<Door>()) }
++    var version by remember { mutableStateOf(0) }
++    val doors = rememberOpenDoors(d, shown = !LocalHomeCovered.current) + test
+     Box(modifier) {
+-        CarTile(
++        // A door is open: show the top view; the turntable comes back when all are shut.
++        val context = LocalContext.current
++        val model = remember(version) { car3dModel(context) }
++        if (model != null) { if (!covered) key(version) { Car3DView(model, doors, Modifier.fillMaxSize()) } }
++        else if (doors.isNotEmpty()) DoorsTopView(d, doors, Modifier.fillMaxSize().clickable(onClick = onClick))
++        else CarTile(
+             name = d.prefs.carName ?: pkg?.name ?: stringResource(R.string.my_car),
+             color = color,
+             onClick = onClick,
+@@ -85,6 +93,7 @@ fun HomeCar(
+             },
+             hasFloor = pkg?.hasFloor == true,
+         )
++        CarTestBar(test, { test = it }, { version++ }, Modifier.align(Alignment.BottomCenter).padding(8.dp))
+         DoorsNotice(doors, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
+     }
+ }
