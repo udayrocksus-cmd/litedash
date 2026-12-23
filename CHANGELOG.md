@@ -4,6 +4,17 @@ Todos los cambios que nota quien usa LiteDash. Formato
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versiones
 [SemVer](https://semver.org/lang/es/).
 
+## [1.14.33] - 2026-12-23
+
+### Arreglado
+- **Viajes largos en pantallas con poca memoria:** al ver entera una ruta que cruza estados muy grandes (por ejemplo Los Ángeles → Oklahoma City sin internet), LiteDash podía cerrarse en pantallas de 1 GB. El mapa de lejos ahora se dibuja con la memoria que hay: si un estado enorme no cabe completo, se ven sus vías más importantes.
+
+## [1.14.32] - 2026-12-23
+
+### Agregado
+- **Viajes largos sin internet:** con el mapa de tu estado y el del destino bajados, la ruta de uno a otro ya sale sin conexión, sin bajar los estados de en medio. Usa una descarga nueva, «Carreteras del país» (por ahora México, 8 MB): se te ofrece al pedir la primera ruta entre estados y está en Ajustes → Navegación → Sin conexión. Trae las carreteras principales, así que la ruta puede ser un poco más larga que la de internet; con internet se sigue usando la ruta en línea. En los estados de en medio el mapa se ve liso, con la línea de tu ruta.
+- **Recalcular a media carretera:** si te sales de la ruta entre un estado y otro y no hay señal, la ruta nueva sale de la carretera principal por la que vas.
+
 ## [1.14.31] - 2026-12-22
 
 ### Cambiado
