@@ -1487,10 +1487,10 @@ HcmV?d00001
 
 diff --git a/app/src/main/java/com/irvingguerra/litedash/Car3DSettings.kt b/app/src/main/java/com/irvingguerra/litedash/Car3DSettings.kt
 new file mode 100644
-index 0000000..86c6ba0
+index 0000000..783755b
 --- /dev/null
 +++ b/app/src/main/java/com/irvingguerra/litedash/Car3DSettings.kt
-@@ -0,0 +1,62 @@
+@@ -0,0 +1,65 @@
 +package com.irvingguerra.litedash
 +
 +import android.content.Context
@@ -1525,7 +1525,9 @@ index 0000000..86c6ba0
 +/** Settings → Your car: load a GLB, preview it and try each door. */
 +@OptIn(ExperimentalLayoutApi::class)
 +@Composable
-+internal fun Car3DSettings() {
++internal fun Car3DSettings(prefs: Preferences) {
++    var testLights by remember { mutableStateOf(false) }
++    val lights = rememberLightsNight(prefs) == true || testLights
 +    val context = LocalContext.current
 +    val scope = rememberCoroutineScope()
 +    var test by remember { mutableStateOf(emptySet<Door>()) }
@@ -1537,7 +1539,7 @@ index 0000000..86c6ba0
 +        }
 +    }
 +    if (model != null) key(car3dVersion) {
-+        Car3DView(model, test, Modifier.fillMaxWidth().aspectRatio(2.2f))
++        Car3DView(model, test, Modifier.fillMaxWidth().aspectRatio(2.2f), lights)
 +    }
 +    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 +        Button("Load GLB", {
@@ -1549,16 +1551,17 @@ index 0000000..86c6ba0
 +                "Rear right" to Door.REAR_RIGHT, "Boot" to Door.TRUNK).forEach { (name, door) ->
 +                Button(name, { test = if (door in test) test - door else test + door }, primary = door in test)
 +            }
++            Button("Lights", { testLights = !testLights }, primary = testLights)
 +            Button("Remove model", { model.delete(); car3dVersion++ })
 +        }
 +    }
 +}
 diff --git a/app/src/main/java/com/irvingguerra/litedash/Car3DView.kt b/app/src/main/java/com/irvingguerra/litedash/Car3DView.kt
 new file mode 100644
-index 0000000..72b278c
+index 0000000..06751aa
 --- /dev/null
 +++ b/app/src/main/java/com/irvingguerra/litedash/Car3DView.kt
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,241 @@
 +package com.irvingguerra.litedash
 +
 +import android.content.Context
@@ -1570,6 +1573,7 @@ index 0000000..72b278c
 +import androidx.compose.ui.viewinterop.AndroidView
 +import com.google.android.filament.*
 +import com.google.android.filament.android.UiHelper
++import com.google.android.filament.gltfio.FilamentAsset
 +import com.google.android.filament.utils.KTX1Loader
 +import com.google.android.filament.utils.ModelViewer
 +import com.google.android.filament.utils.Utils
@@ -1672,8 +1676,23 @@ index 0000000..72b278c
 +    }
 +}
 +
++/** Materials named headlight, lens and taillight light up with the car's lights. */
++private fun glow(asset: FilamentAsset, on: Boolean) {
++    for (material in asset.instance.materialInstances) {
++        val (r, g, b) = when (material.name) {
++            "headlight" -> Triple(4f, 3.8f, 3.4f)
++            "lens" -> Triple(0.25f, 0.25f, 0.28f)
++            "taillight" -> Triple(1.6f, 0.02f, 0.01f)
++            else -> continue
++        }
++        if (on) material.setParameter("emissiveFactor", r, g, b)
++        else material.setParameter("emissiveFactor", 0f, 0f, 0f)
++    }
++}
++
 +@Composable
-+internal fun Car3DView(model: File, open: Set<Door>, modifier: Modifier = Modifier, onTap: () -> Unit = {}) {
++internal fun Car3DView(model: File, open: Set<Door>, modifier: Modifier = Modifier, lights: Boolean = false, onTap: () -> Unit = {}) {
++    val currentLights by rememberUpdatedState(lights)
 +    val currentOpen by rememberUpdatedState(open)
 +    val tap by rememberUpdatedState(onTap)
 +    var viewer by remember { mutableStateOf<ModelViewer?>(null) }
@@ -1704,7 +1723,7 @@ index 0000000..72b278c
 +                    }
 +                    MotionEvent.ACTION_MOVE -> {
 +                        if (kotlin.math.abs(event.x - downX) > 16f) dragging = true
-+                        if (dragging) drag = (drag - (event.x - lastX) / view.width * 90f).coerceIn(-35f, 35f)
++                        if (dragging) drag -= (event.x - lastX) / view.width * 220f
 +                        lastX = event.x
 +                    }
 +                    MotionEvent.ACTION_UP -> if (!dragging) tap()
@@ -1716,6 +1735,9 @@ index 0000000..72b278c
 +        }
 +        texture
 +    })
++
++    // A door opening or closing goes back to the best view of it.
++    LaunchedEffect(open) { drag = 0f }
 +
 +    LaunchedEffect(viewer) {
 +        val v = viewer ?: return@LaunchedEffect
@@ -1732,6 +1754,7 @@ index 0000000..72b278c
 +        }
 +        val progress = parts.associate { it.first to 0f }.toMutableMap()
 +        var azimuth = -55f
++        var lit: Boolean? = null
 +        var drawn = ""
 +        val start = System.nanoTime()
 +        var last = start
@@ -1760,7 +1783,14 @@ index 0000000..72b278c
 +                    !left && !right && Door.TRUNK in currentOpen -> -140f
 +                    else -> -55f
 +                } + drag
-+                azimuth += (view - azimuth) * (step * 2.5f).coerceAtMost(1f)
++                // Shortest way round, so a full spin never unwinds.
++                val turn = ((view - azimuth) % 360f + 540f) % 360f - 180f
++                azimuth += turn * (step * 2.5f).coerceAtMost(1f)
++                if (lit != currentLights) {
++                    lit = currentLights
++                    glow(asset, currentLights)
++                    moving = true
++                }
 +                val openness = progress.values.maxOrNull() ?: 0f
 +                val state = "${(azimuth * 10).toInt()} $openness ${texture.width}x${texture.height}"
 +                // Draw only while loading or when something changed: idle costs no GPU.
@@ -1774,14 +1804,14 @@ index 0000000..72b278c
 +    }
 +}
 diff --git a/app/src/main/java/com/irvingguerra/litedash/CarSettings.kt b/app/src/main/java/com/irvingguerra/litedash/CarSettings.kt
-index 569fa5f..5ba901f 100644
+index 569fa5f..4081cff 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/CarSettings.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/CarSettings.kt
 @@ -146,6 +146,7 @@ internal fun CarSettings(d: Dependencies) {
              CarLook(prefs, cars, pkg, entry)
          }
      }
-+    if (tab == 0) SettingsCard("3D model (GLB)") { Car3DSettings() }
++    if (tab == 0) SettingsCard("3D model (GLB)") { Car3DSettings(prefs) }
      if (tab == 0 && pkg != null) {
          SettingsCard("${pkg.make} ${pkg.name} ${entry?.years ?: pkg.year}") {
              ModelOptions(cars, pkg, entry, onDelete = { prefs.carModel = null; cars.delete(pkg) })
@@ -1847,7 +1877,7 @@ index 0000000..be48902
 +    }
 +}
 diff --git a/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt b/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
-index 2271ecc..8949caf 100644
+index 2271ecc..62b3933 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
 @@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.safeDrawing
@@ -1866,7 +1896,7 @@ index 2271ecc..8949caf 100644
 +        // A door is open: show the top view; the turntable comes back when all are shut.
 +        val context = LocalContext.current
 +        val model = remember(car3dVersion) { car3dModel(context) }
-+        if (model != null) { if (!covered) key(car3dVersion) { Car3DView(model, doors, Modifier.fillMaxSize(), onClick) } }
++        if (model != null) { if (!covered) key(car3dVersion) { Car3DView(model, doors, Modifier.fillMaxSize(), rememberLightsNight(d.prefs) == true, onClick) } }
 +        else if (doors.isNotEmpty()) DoorsTopView(d, doors, Modifier.fillMaxSize().clickable(onClick = onClick))
 +        else CarTile(
              name = d.prefs.carName ?: pkg?.name ?: stringResource(R.string.my_car),
