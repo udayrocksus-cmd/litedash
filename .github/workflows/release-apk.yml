@@ -1,0 +1,76 @@
+name: Release APK
+on:
+  schedule:
+    - cron: "17 5 * * *"        # daily check for a new upstream release
+  workflow_dispatch:
+  push:
+    paths: ["litedash-glb-3d-v7a.patch", ".github/workflows/release-apk.yml"]
+permissions:
+  contents: write
+concurrency: release-apk
+env:
+  UPSTREAM: IrvingGuerra/litedash
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Keep the fork's main branch in step (best effort)
+        run: gh repo sync "$GITHUB_REPOSITORY" --source "$UPSTREAM" || echo "Use the Sync fork button on the repo page"
+
+      - name: Find the latest upstream release
+        run: |
+          tag=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)
+          patch=$(sha256sum litedash-glb-3d-v7a.patch | cut -c1-12)
+          mark="upstream $tag patch $patch"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "MARK=$mark" >> "$GITHUB_ENV"
+          if gh release list --limit 100 --json name --jq '.[].name' | grep -qF "$mark"; then
+            echo "Already released: $mark"
+          else
+            echo "BUILD=1" >> "$GITHUB_ENV"
+          fi
+
+      - if: env.BUILD
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Get upstream source and apply the changes
+        if: env.BUILD
+        run: |
+          git clone "https://github.com/$UPSTREAM.git" src
+          git -C src checkout -q "$TAG"
+          git -C src apply --3way "$PWD/litedash-glb-3d-v7a.patch"
+
+      - name: Build the signed release APK
+        if: env.BUILD
+        env:
+          KEY: ${{ secrets.SIGNING_KEY }}
+          LITEDASH_STORE_PASSWORD: android
+          LITEDASH_KEY_ALIAS: androiddebugkey
+          LITEDASH_KEY_PASSWORD: android
+        run: |
+          test -n "$KEY" || { echo "::error::Add the SIGNING_KEY secret"; exit 1; }
+          echo "$KEY" | base64 -d > "$RUNNER_TEMP/key.p12"
+          export LITEDASH_STORE_FILE="$RUNNER_TEMP/key.p12"
+          base=$(grep '^VERSION_NAME=' src/version.properties | cut -d= -f2)
+          IFS=. read -r major minor point <<< "$base"
+          version="$major.$minor.$((point * 1000 + GITHUB_RUN_NUMBER % 1000))"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          export FORK_VERSION_NAME="$version"
+          export FORK_VERSION_CODE=$((1000000000 + GITHUB_RUN_NUMBER))
+          cd src && chmod +x gradlew && ./gradlew assembleGithubRelease --console=plain
+
+      - name: Publish the release
+        if: env.BUILD
+        run: |
+          mkdir out
+          cp src/app/build/outputs/apk/github/release/app-github-release.apk "out/litedash-$VERSION.apk"
+          (cd out && sha256sum *.apk > SHA256SUMS.txt)
+          cp "out/litedash-$VERSION.apk" out/litedash.apk
+          gh release create "v$VERSION" out/* --target "$GITHUB_SHA" --latest \
+            --title "LiteDash $VERSION ($MARK)" --notes "Built from $MARK, with the 3D car changes."
