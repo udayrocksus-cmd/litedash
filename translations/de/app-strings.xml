@@ -1023,4 +1023,20 @@
     <string name="volume_keys_key">Lautstärketaste</string>
     <string name="volume_keys_help">Gilt für Leiste, Widget und Lenkrad. Steigt die Zahl, aber nicht der Ton (z. B. wenn dein Bildschirm der Lautstärke des Handys folgt), wähle „Lautstärketaste“: LiteDash drückt die Taste wie der Drehknopf.</string>
     <string name="volume_keys_key_blocked">Ab Android 14 lässt das Display LiteDash die Taste nicht drücken, deshalb ändert „Lautstärketaste“ hier die Lautstärke nicht.</string>
+    <string name="backup_title">Sicherung</string>
+    <string name="backup_help">Speichert deinen Startbildschirm, das Aussehen und die Einstellungen in einer Datei, um sie später zurückzuholen oder auf ein anderes Display zu übertragen. Heruntergeladene Karten und Autos sowie die Verbindung mit deinem Handy sind nicht enthalten.</string>
+    <string name="backup_save">Sicherung speichern</string>
+    <string name="backup_restore">Wiederherstellen</string>
+    <string name="backup_restore_question">Diese Sicherung wiederherstellen?</string>
+    <string name="backup_restore_message">Sie ist vom %1$s (LiteDash %2$s). Sie ersetzt deine aktuellen Einstellungen und LiteDash startet neu.</string>
+    <string name="backup_not_valid">Diese Datei ist keine LiteDash-Sicherung.</string>
+    <string name="backup_newer">Diese Sicherung stammt aus einer neueren Version. Aktualisiere zuerst LiteDash.</string>
+    <string name="backup_local_note">Sie liegt im Ordner von LiteDash, der beim Deinstallieren der App gelöscht wird. Wenn du neu installieren willst, kopiere sie vorher auf einen USB-Stick.</string>
+    <string name="backup_privacy">Die Datei ist nicht verschlüsselt und enthält deine gespeicherten Orte (Zuhause, Arbeit, letzte Ziele). Bewahre sie so auf, dass nur du sie sehen kannst.</string>
+    <string name="sensor_distance_cleared">Strecke seit dem Löschen der Fehlercodes</string>
+    <string name="service_distance">Wartung nach Fahrstrecke</string>
+    <string name="service_distance_help">LiteDash zählt, was du seit der letzten Wartung fährst. Mit dem OBD-Scanner nimmt es den Wert vom Auto; ohne ihn per GPS, solange LiteDash auf dem Bildschirm ist, und kann dann zu wenig zählen. Du kannst die Zahl korrigieren.</string>
+    <string name="service_distance_since">Gefahren seit der letzten Wartung</string>
+    <string name="service_distance_due">Wartung fällig (Fahrstrecke)</string>
+    <string name="service_distance_done_question">Wartung als erledigt markieren? Die Strecke bis zur nächsten beginnt von vorn.</string>
 </resources>

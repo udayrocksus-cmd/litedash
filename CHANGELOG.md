@@ -4,6 +4,30 @@ Todos los cambios que nota quien usa LiteDash. Formato
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versiones
 [SemVer](https://semver.org/lang/es/).
 
+## [1.14.37] - 2026-12-23
+
+### Cambiado
+- **Ícono de Bluetooth en la barra de arriba:** ahora también sale cuando tu celular está conectado al estéreo para música o llamadas (antes solo con audio saliendo de la pantalla a otro aparato). En estéreos cuyo Bluetooth va en un chip propio, Android no avisa y el ícono no puede salir.
+
+## [1.14.36] - 2026-12-23
+
+### Agregado
+- **Servicio por kilometraje:** en Ajustes → Tu auto → Recordatorios elige «Servicio cada» 5,000, 7,500, 10,000 o 15,000 km (o 3,000 a 10,000 millas) y LiteDash cuenta lo que recorres desde el último servicio; cuando toca, te avisa en el inicio, con «Recordarme después» y «Hecho». Con el escáner OBD conectado toma la distancia del auto (también cuenta lo que anduviste con LiteDash cerrada, si tu auto da ese dato); sin escáner usa el GPS mientras LiteDash está en pantalla, y puede contar de menos. El número se puede corregir a mano. Apagado de fábrica.
+- **Taller:** dato nuevo en Sensores y Gráficas, «Distancia desde que se borraron los códigos», en los autos que lo dan.
+
+### Cambiado
+- **Respaldo:** en pantallas sin el selector de archivos de Android (hasta Android 10), «Guardar respaldo» ahora lo deja en Descargas, donde sigue ahí aunque desinstales LiteDash; te pide el permiso de archivos y, si no lo das, lo guarda en la carpeta de LiteDash como antes. La tarjeta y la política de privacidad ahora dicen que el archivo no va cifrado y que lleva tus lugares guardados.
+
+## [1.14.35] - 2026-12-23
+
+### Agregado
+- **Respaldo de tus ajustes:** en Ajustes → Acerca de y ayuda → Respaldo, «Guardar respaldo» deja en un archivo tu inicio (widgets y páginas), tu apariencia, tus fondos, imágenes y diseños, y los ajustes de cada sección; «Restaurar» los regresa, en la misma pantalla o en otra. Sirve antes de reinstalar o para pasar todo a una pantalla nueva. No lleva lo que se baja (mapas, autos, idiomas) ni el enlace con tu celular; los ajustes del sonido de fábrica solo se restauran en la misma pantalla. Los widgets de otras apps hay que volver a ponerlos si reinstalaste.
+
+## [1.14.34] - 2026-12-23
+
+### Cambiado
+- **Reportes más útiles:** el reporte ahora dice qué pasó con el último pitido del límite de velocidad (por dónde sonó y, en pantallas con la radio de fábrica sonando, si la pantalla la soltó a tiempo y si se le devolvió), para encontrar por qué en algunas no se oye.
+
 ## [1.14.33] - 2026-12-23
 
 ### Arreglado

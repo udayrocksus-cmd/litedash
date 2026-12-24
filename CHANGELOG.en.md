@@ -3,6 +3,30 @@
 What people using LiteDash notice, in English. The full history (in Spanish) is in [CHANGELOG.md](CHANGELOG.md).
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions [SemVer](https://semver.org/).
 
+## [1.14.37] - 2026-12-23
+
+### Changed
+- **Bluetooth icon in the top bar:** it now also shows when your phone is connected to the head unit for music or calls (before, only when the screen was sending audio to another device). On head units whose Bluetooth runs on its own chip, Android doesn't report it and the icon can't show.
+
+## [1.14.36] - 2026-12-23
+
+### Added
+- **Service by mileage:** in Settings → Your car → Reminders choose "Service every" 3,000, 5,000, 7,500 or 10,000 miles (or 5,000 to 15,000 km) and LiteDash counts what you drive since the last service; when it's due you get a notice on the home screen, with "Remind me later" and "Done". With the OBD scanner connected it takes the distance from the car (it also counts what you drove with LiteDash closed, if your car gives that value); without a scanner it uses GPS while LiteDash is on screen, and it may count less. You can correct the number by hand. Off by default.
+- **Workshop:** new value in Sensors and Charts, "Distance since codes were cleared", on cars that give it.
+
+### Changed
+- **Backup:** on screens without Android's file picker (up to Android 10), "Save backup" now puts it in Downloads, where it stays even if you uninstall LiteDash; it asks for the files permission and, if you don't give it, saves it in LiteDash's folder as before. The card and the privacy policy now say the file isn't encrypted and includes your saved places.
+
+## [1.14.35] - 2026-12-23
+
+### Added
+- **Backup of your settings:** in Settings → About & help → Backup, "Save backup" puts your home screen (widgets and pages), your look, your wallpapers, images and designs, and the settings of every section into one file; "Restore" brings them back, on the same screen or on another one. Useful before reinstalling or to move everything to a new screen. It doesn't include downloads (maps, cars, languages) or the link with your phone; factory sound settings are only restored on the same screen. Widgets from other apps have to be added again if you reinstalled.
+
+## [1.14.34] - 2026-12-23
+
+### Changed
+- **More useful reports:** the report now says what happened with the last speed limit beep (how it played and, on screens with the factory radio playing, whether the screen let go of it in time and whether it was given back), to find out why it can't be heard on some of them.
+
 ## [1.14.33] - 2026-12-23
 
 ### Fixed
