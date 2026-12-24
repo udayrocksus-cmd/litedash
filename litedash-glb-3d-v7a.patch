@@ -1575,10 +1575,10 @@ index 00000000..783755ba
 +}
 diff --git a/app/src/main/java/com/irvingguerra/litedash/Car3DView.kt b/app/src/main/java/com/irvingguerra/litedash/Car3DView.kt
 new file mode 100644
-index 00000000..313814db
+index 00000000..b3bd3f7b
 --- /dev/null
 +++ b/app/src/main/java/com/irvingguerra/litedash/Car3DView.kt
-@@ -0,0 +1,257 @@
+@@ -0,0 +1,305 @@
 +package com.irvingguerra.litedash
 +
 +import android.content.Context
@@ -1595,6 +1595,8 @@ index 00000000..313814db
 +import com.google.android.filament.utils.ModelViewer
 +import com.google.android.filament.utils.Utils
 +import org.json.JSONObject
++import kotlin.math.abs
++import kotlin.math.exp
 +import java.io.File
 +import java.nio.ByteBuffer
 +
@@ -1632,6 +1634,7 @@ index 00000000..313814db
 +    lights.setDirection(key, -0.5f, -1f, -0.6f)
 +    lights.setColor(key, 1f, 0.96f, 0.9f)
 +    lights.setIntensity(key, 45_000f)
++    lights.setShadowCaster(key, false) // the car's shadow is baked into the model
 +
 +    val fill = EntityManager.get().create()
 +    LightManager.Builder(LightManager.Type.DIRECTIONAL)
@@ -1645,72 +1648,117 @@ index 00000000..313814db
 +        .irradiance(2, floatArrayOf(0.8f, 0.8f, 0.85f, 0.45f, 0.45f, 0.5f, 0f, 0f, 0f, 0f, 0f, 0f))
 +        .build(v.engine)).apply { intensity = 30_000f }
 +    v.view.antiAliasing = com.google.android.filament.View.AntiAliasing.FXAA
++    // A lighter colour buffer: less memory traffic per frame on a head unit's GPU.
++    v.view.renderQuality = com.google.android.filament.View.RenderQuality().apply {
++        hdrColorBuffer = com.google.android.filament.View.QualityLevel.MEDIUM
++    }
 +}
 +
-+/** Camera at a fixed height that only swings sideways, framed so the car fills the view. */
++private const val SHADOW_X = 1.2f // the baked shadow plane is this much wider and longer than the car
++private const val SHADOW_Z = 1.12f
++private const val DISTANCE = 7.0
++private val SIN_EL = Math.sin(Math.toRadians(17.0))
++private val COS_EL = Math.cos(Math.toRadians(17.0))
++
++/**
++ * Camera at a fixed height that only swings sideways. The framing is worked out once for every angle
++ * together, so the car keeps the same size as it turns instead of zooming in and out.
++ */
 +private class Stage(private val v: ModelViewer) {
 +    private val camera = v.engine.createCamera(EntityManager.get().create()).apply { setExposure(16f, 1f / 125f, 100f) }
++    private val hasShadow = (v.asset?.getFirstEntityByName("Shadow") ?: 0) != 0
++    private val e = DoubleArray(4)
++    private var fitKey = -1L
++    private var fitW = 1.0
++    private var fitCy = 0.0
 +
 +    init { v.view.camera = camera }
++
++    /** Left, right, bottom and top of the car's box as seen from [azDeg], in camera units. */
++    private fun extents(hx: Double, hy: Double, hz: Double, azDeg: Double) {
++        val az = Math.toRadians(azDeg)
++        val dx = Math.sin(az) * COS_EL; val dy = SIN_EL; val dz = Math.cos(az) * COS_EL
++        val rx = Math.cos(az); val rz = -Math.sin(az)
++        val ux = -Math.sin(az) * SIN_EL; val uy = COS_EL; val uz = -Math.cos(az) * SIN_EL
++        var l = 1e9; var r = -1e9; var b = 1e9; var t = -1e9
++        for (i in 0 until 8) {
++            val x0 = if (i and 1 == 0) -hx else hx
++            val y0 = if (i and 2 == 0) -hy else hy
++            val z0 = if (i and 4 == 0) -hz else hz
++            val depth = DISTANCE - (x0 * dx + y0 * dy + z0 * dz)
++            val x = (x0 * rx + z0 * rz) / depth
++            val y = (x0 * ux + y0 * uy + z0 * uz) / depth
++            l = minOf(l, x); r = maxOf(r, x); b = minOf(b, y); t = maxOf(t, y)
++        }
++        e[0] = l; e[1] = r; e[2] = b; e[3] = t
++    }
 +
 +    fun frame(azimuth: Float, openness: Float, width: Int, height: Int) {
 +        val box = v.asset?.boundingBox ?: return
 +        if (width == 0 || height == 0) return
 +        val half = box.halfExtent
 +        val max = maxOf(half[0], half[1], half[2])
-+        val hx = half[0] / max * (1f + 0.6f * openness)
-+        val hy = half[1] / max * (1f + 0.15f * openness)
-+        val hz = half[2] / max
-+        val az = Math.toRadians(azimuth.toDouble())
-+        val el = Math.toRadians(17.0)
-+        // Direction from the car to the camera, then the camera's right and up.
-+        val d = doubleArrayOf(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el))
-+        val r = doubleArrayOf(Math.cos(az), 0.0, -Math.sin(az))
-+        val u = doubleArrayOf(-Math.sin(az) * Math.sin(el), Math.cos(el), -Math.cos(az) * Math.sin(el))
-+        val distance = 7.0
-+        camera.lookAt(d[0] * distance, d[1] * distance, -4 + d[2] * distance, 0.0, 0.0, -4.0, 0.0, 1.0, 0.0)
-+        var left = 1e9; var right = -1e9; var bottom = 1e9; var top = -1e9
-+        for (i in 0 until 8) {
-+            val c = doubleArrayOf(
-+                if (i and 1 == 0) -hx.toDouble() else hx.toDouble(),
-+                if (i and 2 == 0) -hy.toDouble() else hy.toDouble(),
-+                if (i and 4 == 0) -hz.toDouble() else hz.toDouble(),
-+            )
-+            val depth = distance - (c[0] * d[0] + c[1] * d[1] + c[2] * d[2])
-+            val x = (c[0] * r[0] + c[1] * r[1] + c[2] * r[2]) / depth
-+            val y = (c[0] * u[0] + c[1] * u[1] + c[2] * u[2]) / depth
-+            left = minOf(left, x); right = maxOf(right, x); bottom = minOf(bottom, y); top = maxOf(top, y)
-+        }
++        val hx = (half[0] / max / (if (hasShadow) SHADOW_X else 1f) * (1f + 0.6f * openness)).toDouble()
++        val hy = (half[1] / max * (1f + 0.15f * openness)).toDouble()
++        val hz = (half[2] / max / (if (hasShadow) SHADOW_Z else 1f)).toDouble()
 +        val aspect = width.toDouble() / height
-+        val w = maxOf(right - left, (top - bottom) * aspect) / 2
-+        val cx = (left + right) / 2
-+        val cy = (bottom + top) / 2
++        val key = (openness * 100).toInt() * 100_000_000L + width * 10_000L + height
++        if (key != fitKey) {
++            fitKey = key
++            var w = 0.0; var lo = 1e9; var hi = -1e9
++            var a = 0.0
++            while (a < 360.0) {
++                extents(hx, hy, hz, a)
++                w = maxOf(w, -e[0], e[1]); lo = minOf(lo, e[2]); hi = maxOf(hi, e[3])
++                a += 15.0
++            }
++            fitCy = (hi + lo) / 2
++            fitW = maxOf(w, (hi - lo) / 2 * aspect) * 1.03
++        }
++        val az = Math.toRadians(azimuth.toDouble())
++        camera.lookAt(
++            Math.sin(az) * COS_EL * DISTANCE, SIN_EL * DISTANCE, -4 + Math.cos(az) * COS_EL * DISTANCE,
++            0.0, 0.0, -4.0, 0.0, 1.0, 0.0,
++        )
 +        val near = 0.5
 +        camera.setProjection(
 +            Camera.Projection.PERSPECTIVE,
-+            (cx - w) * near, (cx + w) * near, (cy - w / aspect) * near, (cy + w / aspect) * near, near, 50.0,
++            -fitW * near, fitW * near, (fitCy - fitW / aspect) * near, (fitCy + fitW / aspect) * near, near, 50.0,
 +        )
 +    }
 +}
 +
-+/** Materials named headlight, lens and taillight light up with the car's lights. */
++/** Only the headlights glow, and the whole lens lights up. Tail lights and the brake strip stay as they are. */
 +private fun glow(asset: FilamentAsset, on: Boolean) {
 +    for (material in asset.instance.materialInstances) {
-+        // All car lights glow orange.
-+        val (r, g, b) = when (material.name) {
-+            "headlight" -> Triple(4f, 1.6f, 0.05f)
-+            "lens" -> Triple(0.35f, 0.14f, 0f)
-+            "taillight", "redlens" -> Triple(1.8f, 0.6f, 0f)
-+            else -> continue
++        when (material.name) {
++            "headlight" -> if (on) material.setParameter("emissiveFactor", 4f, 1.6f, 0.05f)
++                else material.setParameter("emissiveFactor", 0f, 0f, 0f)
++            "lens" -> if (on) {
++                material.setParameter("baseColorFactor", Colors.RgbaType.LINEAR, 1f, 0.55f, 0.08f, 0.7f)
++                material.setParameter("emissiveFactor", 2.6f, 1.0f, 0.04f)
++            } else {
++                material.setParameter("baseColorFactor", Colors.RgbaType.LINEAR, 0.8f, 0.85f, 0.9f, 0.16f)
++                material.setParameter("emissiveFactor", 0f, 0f, 0f)
++            }
 +        }
-+        if (on) material.setParameter("emissiveFactor", r, g, b)
-+        else material.setParameter("emissiveFactor", 0f, 0f, 0f)
 +    }
 +}
 +
 +/** Kept outside the view, so the angle you chose survives leaving the screen and coming back. */
-+private var keptDrag = 0f
++private var keptTarget = -55f
 +private var keptOpen = emptySet<Door>()
++
++/** The best angle to look at what is open: the left side, or the back for the boot alone. */
++private fun bestView(open: Set<Door>): Float {
++    val left = Door.FRONT_LEFT in open || Door.REAR_LEFT in open
++    val right = Door.FRONT_RIGHT in open || Door.REAR_RIGHT in open
++    return when {
++        left && !right -> 55f
++        !left && !right && Door.TRUNK in open -> -140f
++        else -> -55f
++    }
++}
 +
 +@Composable
 +internal fun Car3DView(model: File, open: Set<Door>, modifier: Modifier = Modifier, lights: Boolean = false, onTap: () -> Unit = {}) {
@@ -1718,8 +1766,9 @@ index 00000000..313814db
 +    val currentOpen by rememberUpdatedState(open)
 +    val tap by rememberUpdatedState(onTap)
 +    var viewer by remember { mutableStateOf<ModelViewer?>(null) }
-+    var drag by remember { mutableFloatStateOf(keptDrag) }
++    var target by remember { mutableFloatStateOf(keptTarget) }
 +    var surface by remember { mutableStateOf<TextureView?>(null) }
++    val touching = remember { BooleanArray(1) }
 +
 +    AndroidView(modifier = modifier, factory = { context ->
 +        Utils.init()
@@ -1740,18 +1789,19 @@ index 00000000..313814db
 +            texture.setOnTouchListener { view, event ->
 +                when (event.actionMasked) {
 +                    MotionEvent.ACTION_DOWN -> {
-+                        downX = event.x; lastX = event.x; dragging = false
++                        downX = event.x; lastX = event.x; dragging = false; touching[0] = true
 +                        view.parent.requestDisallowInterceptTouchEvent(true)
 +                    }
 +                    MotionEvent.ACTION_MOVE -> {
-+                        if (kotlin.math.abs(event.x - downX) > 16f) dragging = true
++                        if (abs(event.x - downX) > 16f) dragging = true
 +                        if (dragging) {
-+                            drag -= (event.x - lastX) / view.width * 220f
-+                            keptDrag = drag
++                            target -= (event.x - lastX) / view.width * 220f
++                            keptTarget = target
 +                        }
 +                        lastX = event.x
 +                    }
-+                    MotionEvent.ACTION_UP -> if (!dragging) tap()
++                    MotionEvent.ACTION_UP -> { touching[0] = false; if (!dragging) tap() }
++                    MotionEvent.ACTION_CANCEL -> touching[0] = false
 +                }
 +                true
 +            }
@@ -1761,13 +1811,13 @@ index 00000000..313814db
 +        texture
 +    })
 +
-+    // A door opening or closing goes back to the best view of it.
++    // Opening a door turns the car to show it. Closing one leaves the car exactly where you put it.
 +    LaunchedEffect(open) {
-+        if (open != keptOpen) {
-+            keptOpen = open
-+            drag = 0f
-+            keptDrag = 0f
++        if ((open - keptOpen).isNotEmpty()) {
++            target = bestView(open)
++            keptTarget = target
 +        }
++        keptOpen = open
 +    }
 +
 +    LaunchedEffect(viewer) {
@@ -1786,19 +1836,23 @@ index 00000000..313814db
 +        val progress = parts.associate { it.first to 0f }.toMutableMap()
 +        var azimuth = Float.NaN
 +        var lit: Boolean? = null
-+        var drawn = ""
++        var drawnAzimuth = Float.NaN
++        var drawnOpenness = -1f
++        var drawnW = 0
++        var drawnH = 0
 +        val start = System.nanoTime()
 +        var last = start
 +        while (true) {
 +            withFrameNanos { now ->
-+                val step = ((now - last) / 450_000_000f).coerceIn(0f, 1f)
++                val dt = ((now - last) / 1e9f).coerceIn(0f, 0.1f)
++                val step = dt / 0.45f
 +                last = now
 +                var moving = false
 +                for ((door, part) in parts) {
-+                    val target = if (door in currentOpen) 1f else 0f
++                    val goal = if (door in currentOpen) 1f else 0f
 +                    val p = progress.getValue(door)
-+                    if (p == target) continue
-+                    val next = if (target > p) minOf(target, p + step) else maxOf(target, p - step)
++                    if (p == goal) continue
++                    val next = if (goal > p) minOf(goal, p + step) else maxOf(goal, p - step)
 +                    progress[door] = next
 +                    moving = true
 +                    val (instance, closed, h) = part
@@ -1806,29 +1860,23 @@ index 00000000..313814db
 +                    Matrix.rotateM(m, 0, h.angle * next, h.axis[0], h.axis[1], h.axis[2])
 +                    tm.setTransform(instance, m)
 +                }
-+                // Turn towards whatever is open: left side, or the back for the boot alone.
-+                val left = Door.FRONT_LEFT in currentOpen || Door.REAR_LEFT in currentOpen
-+                val right = Door.FRONT_RIGHT in currentOpen || Door.REAR_RIGHT in currentOpen
-+                val view = when {
-+                    left && !right -> 55f
-+                    !left && !right && Door.TRUNK in currentOpen -> -140f
-+                    else -> -55f
-+                } + drag
-+                // Shortest way round, so a full spin never unwinds.
 +                // First frame: start where it was left, without swinging in.
-+                if (azimuth.isNaN()) azimuth = view
-+                val turn = ((view - azimuth) % 360f + 540f) % 360f - 180f
-+                azimuth += turn * (step * 2.5f).coerceAtMost(1f)
++                if (azimuth.isNaN()) azimuth = target
++                // Shortest way round, so a full spin never unwinds. Follows a finger closely, eases otherwise.
++                val turn = ((target - azimuth) % 360f + 540f) % 360f - 180f
++                if (abs(turn) < 0.02f) azimuth = target
++                else azimuth += turn * (1f - exp(-dt / (if (touching[0]) 0.045f else 0.16f)))
 +                if (lit != currentLights) {
 +                    lit = currentLights
 +                    glow(asset, currentLights)
 +                    moving = true
 +                }
 +                val openness = progress.values.maxOrNull() ?: 0f
-+                val state = "${(azimuth * 10).toInt()} $openness ${texture.width}x${texture.height}"
 +                // Draw only while loading or when something changed: idle costs no GPU.
-+                if (moving || state != drawn || now - start < 5_000_000_000L) {
-+                    drawn = state
++                if (moving || azimuth.isNaN() || abs(azimuth - drawnAzimuth) > 0.01f || openness != drawnOpenness ||
++                    texture.width != drawnW || texture.height != drawnH || now - start < 5_000_000_000L
++                ) {
++                    drawnAzimuth = azimuth; drawnOpenness = openness; drawnW = texture.width; drawnH = texture.height
 +                    stage.frame(azimuth, openness, texture.width, texture.height)
 +                    v.render(now)
 +                }
@@ -1910,7 +1958,7 @@ index 00000000..be489026
 +    }
 +}
 diff --git a/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt b/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
-index 2271ecc6..0a469a6b 100644
+index 2271ecc6..65064290 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
 @@ -14,11 +14,13 @@ import androidx.compose.foundation.layout.safeDrawing
@@ -1948,3 +1996,13 @@ index 2271ecc6..0a469a6b 100644
              name = d.prefs.carName ?: pkg?.name ?: stringResource(R.string.my_car),
              color = color,
              onClick = onClick,
+@@ -85,7 +99,8 @@ fun HomeCar(
+             },
+             hasFloor = pkg?.hasFloor == true,
+         )
+-        DoorsNotice(doors, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
++        // With the 3D car the doors are visible on the car itself, so the label isn't needed.
++        if (model == null) DoorsNotice(doors, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
+     }
+ }
+ 
