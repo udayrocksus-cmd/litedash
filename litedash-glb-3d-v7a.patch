@@ -1504,10 +1504,10 @@ HcmV?d00001
 
 diff --git a/app/src/main/java/com/irvingguerra/litedash/Car3DSettings.kt b/app/src/main/java/com/irvingguerra/litedash/Car3DSettings.kt
 new file mode 100644
-index 00000000..783755ba
+index 00000000..a9b139ff
 --- /dev/null
 +++ b/app/src/main/java/com/irvingguerra/litedash/Car3DSettings.kt
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,69 @@
 +package com.irvingguerra.litedash
 +
 +import android.content.Context
@@ -1521,6 +1521,7 @@ index 00000000..783755ba
 +import androidx.compose.ui.platform.LocalContext
 +import androidx.compose.ui.unit.dp
 +import com.irvingguerra.litedash.core.ui.Button
++import com.irvingguerra.litedash.feature.car.CarColors
 +import kotlinx.coroutines.Dispatchers
 +import kotlinx.coroutines.launch
 +import kotlinx.coroutines.withContext
@@ -1556,7 +1557,10 @@ index 00000000..783755ba
 +        }
 +    }
 +    if (model != null) key(car3dVersion) {
-+        Car3DView(model, test, Modifier.fillMaxWidth().aspectRatio(2.2f), lights)
++        Car3DView(model, test, Modifier.fillMaxWidth().aspectRatio(2.2f), lights, prefs.car3dColor)
++    }
++    if (model != null) {
++        ColorPicker(prefs.car3dColor, prefs::previewCar3dColor, listOf(MILK_WHITE) + CarColors) { prefs.car3dColor = it }
 +    }
 +    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 +        Button("Load GLB", {
@@ -1575,10 +1579,10 @@ index 00000000..783755ba
 +}
 diff --git a/app/src/main/java/com/irvingguerra/litedash/Car3DView.kt b/app/src/main/java/com/irvingguerra/litedash/Car3DView.kt
 new file mode 100644
-index 00000000..b3bd3f7b
+index 00000000..0bc9dc25
 --- /dev/null
 +++ b/app/src/main/java/com/irvingguerra/litedash/Car3DView.kt
-@@ -0,0 +1,305 @@
+@@ -0,0 +1,321 @@
 +package com.irvingguerra.litedash
 +
 +import android.content.Context
@@ -1587,6 +1591,7 @@ index 00000000..b3bd3f7b
 +import android.view.TextureView
 +import androidx.compose.runtime.*
 +import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
 +import androidx.compose.ui.viewinterop.AndroidView
 +import com.google.android.filament.*
 +import com.google.android.filament.android.UiHelper
@@ -1728,19 +1733,27 @@ index 00000000..b3bd3f7b
 +    }
 +}
 +
-+/** Only the headlights glow, and the whole lens lights up. Tail lights and the brake strip stay as they are. */
++internal val MILK_WHITE = Color(0xFFF3F1EA)
++
++/** Repaints the body: every part using the material named "paint". */
++private fun repaint(asset: FilamentAsset, color: Color) {
++    for (material in asset.instance.materialInstances) {
++        if (material.name == "paint") {
++            material.setParameter("baseColorFactor", Colors.RgbaType.SRGB, color.red, color.green, color.blue, 1f)
++        }
++    }
++}
++
++/** Only the headlight lenses (material "lens") glow, in a warm white, while the lights are on. */
 +private fun glow(asset: FilamentAsset, on: Boolean) {
 +    for (material in asset.instance.materialInstances) {
-+        when (material.name) {
-+            "headlight" -> if (on) material.setParameter("emissiveFactor", 4f, 1.6f, 0.05f)
-+                else material.setParameter("emissiveFactor", 0f, 0f, 0f)
-+            "lens" -> if (on) {
-+                material.setParameter("baseColorFactor", Colors.RgbaType.LINEAR, 1f, 0.55f, 0.08f, 0.7f)
-+                material.setParameter("emissiveFactor", 2.6f, 1.0f, 0.04f)
-+            } else {
-+                material.setParameter("baseColorFactor", Colors.RgbaType.LINEAR, 0.8f, 0.85f, 0.9f, 0.16f)
-+                material.setParameter("emissiveFactor", 0f, 0f, 0f)
-+            }
++        if (material.name != "lens") continue
++        if (on) {
++            material.setParameter("baseColorFactor", Colors.RgbaType.LINEAR, 1f, 0.82f, 0.55f, 0.6f)
++            material.setParameter("emissiveFactor", 2.2f, 1.6f, 0.8f)
++        } else {
++            material.setParameter("baseColorFactor", Colors.RgbaType.LINEAR, 0.8f, 0.85f, 0.9f, 0.16f)
++            material.setParameter("emissiveFactor", 0f, 0f, 0f)
 +        }
 +    }
 +}
@@ -1761,8 +1774,9 @@ index 00000000..b3bd3f7b
 +}
 +
 +@Composable
-+internal fun Car3DView(model: File, open: Set<Door>, modifier: Modifier = Modifier, lights: Boolean = false, onTap: () -> Unit = {}) {
++internal fun Car3DView(model: File, open: Set<Door>, modifier: Modifier = Modifier, lights: Boolean = false, paint: Color = MILK_WHITE, onTap: () -> Unit = {}) {
 +    val currentLights by rememberUpdatedState(lights)
++    val currentPaint by rememberUpdatedState(paint)
 +    val currentOpen by rememberUpdatedState(open)
 +    val tap by rememberUpdatedState(onTap)
 +    var viewer by remember { mutableStateOf<ModelViewer?>(null) }
@@ -1836,6 +1850,7 @@ index 00000000..b3bd3f7b
 +        val progress = parts.associate { it.first to 0f }.toMutableMap()
 +        var azimuth = Float.NaN
 +        var lit: Boolean? = null
++        var painted: Color? = null
 +        var drawnAzimuth = Float.NaN
 +        var drawnOpenness = -1f
 +        var drawnW = 0
@@ -1871,6 +1886,11 @@ index 00000000..b3bd3f7b
 +                    glow(asset, currentLights)
 +                    moving = true
 +                }
++                if (painted != currentPaint) {
++                    painted = currentPaint
++                    repaint(asset, currentPaint)
++                    moving = true
++                }
 +                val openness = progress.values.maxOrNull() ?: 0f
 +                // Draw only while loading or when something changed: idle costs no GPU.
 +                if (moving || azimuth.isNaN() || abs(azimuth - drawnAzimuth) > 0.01f || openness != drawnOpenness ||
@@ -1885,10 +1905,10 @@ index 00000000..b3bd3f7b
 +    }
 +}
 diff --git a/app/src/main/java/com/irvingguerra/litedash/CarSettings.kt b/app/src/main/java/com/irvingguerra/litedash/CarSettings.kt
-index 569fa5f8..4081cff3 100644
+index 06958195..414671b3 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/CarSettings.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/CarSettings.kt
-@@ -146,6 +146,7 @@ internal fun CarSettings(d: Dependencies) {
+@@ -147,6 +147,7 @@ internal fun CarSettings(d: Dependencies) {
              CarLook(prefs, cars, pkg, entry)
          }
      }
@@ -1958,7 +1978,7 @@ index 00000000..be489026
 +    }
 +}
 diff --git a/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt b/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
-index 2271ecc6..65064290 100644
+index 2271ecc6..30e32e4b 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
 @@ -14,11 +14,13 @@ import androidx.compose.foundation.layout.safeDrawing
@@ -1988,7 +2008,7 @@ index 2271ecc6..65064290 100644
 +            // large view, which would show LiteDash's picture car; the tyres shortcut still works.
 +            val tyres = d.hasTpmsSource && d.prefs.carTap == CarTap.TIRES
 +            key(car3dVersion) {
-+                Car3DView(model, doors, Modifier.fillMaxSize().alpha(if (covered) 0f else 1f), rememberLightsNight(d.prefs) == true) { if (tyres) onClick() }
++                Car3DView(model, doors, Modifier.fillMaxSize().alpha(if (covered) 0f else 1f), rememberLightsNight(d.prefs) == true, d.prefs.car3dColor) { if (tyres) onClick() }
 +            }
 +        }
 +        else if (doors.isNotEmpty()) DoorsTopView(d, doors, Modifier.fillMaxSize().clickable(onClick = onClick))
@@ -2006,3 +2026,33 @@ index 2271ecc6..65064290 100644
      }
  }
  
+diff --git a/app/src/main/java/com/irvingguerra/litedash/Preferences.kt b/app/src/main/java/com/irvingguerra/litedash/Preferences.kt
+index dd4242d9..a0d9e7a5 100644
+--- a/app/src/main/java/com/irvingguerra/litedash/Preferences.kt
++++ b/app/src/main/java/com/irvingguerra/litedash/Preferences.kt
+@@ -39,6 +39,7 @@ internal object PrefKeys {
+     const val SCALE = "scale"
+     const val CAR_NAME = "car_name"
+     const val CAR_COLOR = "car_color_argb"
++    const val CAR3D_COLOR = "car3d_color_argb"
+     const val CAR_FINISH = "car_finish"
+     const val CAR_GLOSS = "car_gloss"
+     /** Int ARGB; sin guardar = el color natural. */
+@@ -484,6 +485,17 @@ class Preferences(context: Context) {
+     /** null = todavía no lo nombra (se muestra "Mi auto"). */
+     var carName by string(PrefKeys.CAR_NAME)
+ 
++    /** Paint of the 3D (GLB) car. Separate from [carColor], so a design change doesn't repaint it. */
++    private var _car3dColor by mutableIntStateOf(p.getInt(PrefKeys.CAR3D_COLOR, MILK_WHITE.toArgb()))
++    var car3dColor: Color
++        get() = Color(_car3dColor)
++        set(v) { _car3dColor = v.toArgb(); p.edit { putInt(PrefKeys.CAR3D_COLOR, _car3dColor) } }
++
++    /** Live change while dragging the picker; saved on release through [car3dColor]. */
++    fun previewCar3dColor(v: Color) {
++        _car3dColor = v.toArgb()
++    }
++
+     private var _carColor by mutableIntStateOf(p.getInt(PrefKeys.CAR_COLOR, CarColors[0].toArgb()))
+     var carColor: Color
+         get() = Color(_carColor)
