@@ -4,6 +4,20 @@ Todos los cambios que nota quien usa LiteDash. Formato
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versiones
 [SemVer](https://semver.org/lang/es/).
 
+## [1.14.39] - 2026-12-24
+
+### Cambiado
+- **Catálogo de autos:** los autos que ya conoces podrán llegar también en paquetes cerrados sin que cambie nada para ti: el que ya tienes sigue siendo el mismo (no pide actualizarse y conserva sus acabados) y un celular con una versión anterior de LiteDash Connect lo sigue pudiendo mandar.
+- Si la lista de autos nuevos no se puede leer por un momento, se usa la última que sí llegó.
+
+## [1.14.38] - 2026-12-24
+
+### Agregado
+- **Auto nuevo en el catálogo: Nissan Qashqai 2010–2013.** Está en Ajustes → Tu auto → Modelos → Nissan.
+
+### Cambiado
+- **Los autos nuevos del catálogo llegan en paquetes cerrados** que solo abre LiteDash. Para ti es igual: se bajan y se cambian como siempre, desde la pantalla o desde LiteDash Connect (1.3.0 o más nueva). La primera vez que bajas uno hace falta internet en la pantalla o en el celular; después se abre sin conexión. Los autos que ya tienes no cambian.
+
 ## [1.14.37] - 2026-12-23
 
 ### Cambiado
