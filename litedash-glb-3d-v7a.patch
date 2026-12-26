@@ -2047,13 +2047,14 @@ index fba5719c..35f0b6d6 100644
  }
  
 diff --git a/app/src/main/java/com/irvingguerra/litedash/MapTile.kt b/app/src/main/java/com/irvingguerra/litedash/MapTile.kt
-index 850d42f5..3c779f53 100644
+index 850d42f5..54b4d021 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/MapTile.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/MapTile.kt
-@@ -1,5 +1,10 @@
+@@ -1,5 +1,11 @@
  package com.irvingguerra.litedash
  
-+import androidx.compose.ui.draw.drawWithContent
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.draw.drawWithCache
 +import androidx.compose.ui.graphics.BlendMode
 +import androidx.compose.ui.graphics.Brush
 +import androidx.compose.ui.graphics.CompositingStrategy
@@ -2061,7 +2062,7 @@ index 850d42f5..3c779f53 100644
  import android.content.Context
  import android.graphics.Bitmap
  import android.os.Build
-@@ -177,8 +182,9 @@ fun MapTile(
+@@ -177,8 +183,9 @@ fun MapTile(
          val withPlaces = maxHeight >= PLACES_HEIGHT
          val withCompass = maxHeight >= COMPASS_HEIGHT
          // Lo de encima va sobre el mapa (un relleno propio): sin la sombra del vidrio.
@@ -2073,7 +2074,7 @@ index 850d42f5..3c779f53 100644
              // La vuelta no llega al botón de la app.
              NextTurn(d, Modifier.align(Alignment.TopStart).padding(8.dp).widthIn(max = turnWidth))
              if (withPlaces) {
-@@ -480,6 +486,7 @@ private fun LiveMap(
+@@ -480,6 +487,7 @@ private fun LiveMap(
      route: IntArray? = null,
      fixedZoom: Int? = null,
      focus: Rect? = null,
@@ -2081,7 +2082,7 @@ index 850d42f5..3c779f53 100644
  ) {
      val c = LocalColors.current
      KeepTripRunning(d.trip)
-@@ -499,11 +506,11 @@ private fun LiveMap(
+@@ -499,11 +507,11 @@ private fun LiveMap(
              return@BoxWithConstraints
          }
          // De viaje, la calle donde vas va debajo de tu flecha (estilo Tesla); detenido o con el mapa movido, abajo a la izquierda.
@@ -2095,7 +2096,7 @@ index 850d42f5..3c779f53 100644
              active = active, onTap = onTap, pin = pin, onLongPress = onLongPress, route = route, fixedZoom = fixedZoom, focus = focus,
              marker = marker, roadMarks = rememberMapCameras(d), crossStreets = rememberCrossStreets(look),
              underArrow = if (streetUnder) camera.street?.let { { StreetPill(it) } } else null,
-@@ -523,7 +530,7 @@ private fun LiveMap(
+@@ -523,7 +531,7 @@ private fun LiveMap(
          ) {
              // En 3D, también si lo pellizcaste (se soltó de ti) aunque el centro no se haya movido.
              // El límite de la calle, arriba de lo demás (si cabe).
@@ -2104,7 +2105,7 @@ index 850d42f5..3c779f53 100644
              if (!centered || (look.tilted && !camera.following)) {
                  IconButton(Icons.recenter, camera::recenter, size = 44.dp, background = c.surface.copy(alpha = 0.9f), color = c.accent)
              }
-@@ -598,15 +605,22 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
+@@ -598,15 +606,40 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
              route = session?.route?.points, routeDone = s?.let { it.point + it.fraction } ?: 0f, marker = marker,
              roadMarks = rememberMapCameras(d), crossStreets = rememberCrossStreets(look),
              // De viaje y sin guía, la calle donde vas bajo tu flecha (guiando, la guía ya dice la calle).
@@ -2119,11 +2120,29 @@ index 850d42f5..3c779f53 100644
      }
  }
  
-+/** A subtle fade along the map's top edge only. */
++// The map's top edge fade. To tune it, change these two.
++/** How much of the tile's height the fade covers. */
++private const val FADE_FRACTION = 0.38f
++
++/** The tallest the fade may get (dp), so it doesn't swallow a big tile. */
++private const val FADE_MAX_DP = 180
++
++/** Points along the S curve; enough that no banding shows between them. */
++private const val FADE_STEPS = 16
++
++/** Fades the map's top edge from see-through to solid along an S curve (smoothstep). */
 +private fun Modifier.edgeFade(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-+    .drawWithContent {
-+        drawContent()
-+        drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.12f to Color.Black, 1f to Color.Black), blendMode = BlendMode.DstIn)
++    .drawWithCache {
++        val height = minOf(size.height * FADE_FRACTION, FADE_MAX_DP.dp.toPx())
++        val stops = Array(FADE_STEPS + 1) {
++            val t = it / FADE_STEPS.toFloat()
++            t to Color.Black.copy(alpha = t * t * (3f - 2f * t))
++        }
++        val brush = Brush.verticalGradient(*stops, startY = 0f, endY = height)
++        onDrawWithContent {
++            drawContent()
++            if (height > 0f) drawRect(brush, size = Size(size.width, height), blendMode = BlendMode.DstIn)
++        }
 +    }
 +
  /** Sin hueco medido todavía: toda la pantalla. */
