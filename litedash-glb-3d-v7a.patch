@@ -2002,10 +2002,10 @@ index 00000000..be489026
 +    }
 +}
 diff --git a/app/src/main/java/com/irvingguerra/litedash/Home.kt b/app/src/main/java/com/irvingguerra/litedash/Home.kt
-index 2425516c..023c21d3 100644
+index c21c1880..a3a25893 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/Home.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/Home.kt
-@@ -399,7 +399,7 @@ fun TileContent(d: Dependencies, p: Tile, loaded: List<App>?, car: CarPackage?,
+@@ -403,7 +403,7 @@ fun TileContent(d: Dependencies, p: Tile, loaded: List<App>?, car: CarPackage?,
              actions.onPanel(Panel.AppsSettings)
          }
          TileTypes.TIRES -> TiresTile(d, showCar = p.flag(WidgetFlags.CAR), onOpen = actions.onTires, onSettings = { actions.onPanel(Panel.TiresSettings) })
@@ -2015,10 +2015,10 @@ index 2425516c..023c21d3 100644
              val app = externalMapApp(d, apps)
              MapTile(
 diff --git a/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt b/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
-index 2271ecc6..30e32e4b 100644
+index fba5719c..35f0b6d6 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
-@@ -14,11 +14,13 @@ import androidx.compose.foundation.layout.safeDrawing
+@@ -16,11 +16,13 @@ import androidx.compose.foundation.layout.safeDrawing
  import androidx.compose.foundation.layout.size
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.getValue
@@ -2029,13 +2029,13 @@ index 2271ecc6..30e32e4b 100644
  import androidx.compose.ui.Alignment
  import androidx.compose.ui.Modifier
 +import androidx.compose.ui.draw.alpha
+ import androidx.compose.ui.draw.drawWithCache
  import androidx.compose.ui.geometry.Rect
- import androidx.compose.ui.graphics.Brush
- import androidx.compose.ui.graphics.graphicsLayer
-@@ -75,7 +77,19 @@ fun HomeCar(
-     val spin = pkg != null && d.prefs.carSpin && !covered && visible
-     val doors = rememberOpenDoors(d, shown = !LocalHomeCovered.current)
-     Box(modifier) {
+ import androidx.compose.ui.graphics.Color
+@@ -84,7 +86,19 @@ fun HomeCar(
+         // En un widget muy ancho y bajo el auto se mide por el alto y su base (con el aro de luz y la presión de las
+         // llantas) se salía por abajo, encima de lo que hubiera ahí: se le deja aire.
+         val room = if (maxWidth > maxHeight * WIDE_CAR) maxHeight * 0.09f else 0.dp
 -        CarTile(
 +        // A door is open: show the top view; the turntable comes back when all are shut.
 +        val context = LocalContext.current
@@ -2053,7 +2053,7 @@ index 2271ecc6..30e32e4b 100644
              name = d.prefs.carName ?: pkg?.name ?: stringResource(R.string.my_car),
              color = color,
              onClick = onClick,
-@@ -85,7 +99,8 @@ fun HomeCar(
+@@ -94,7 +108,8 @@ fun HomeCar(
              },
              hasFloor = pkg?.hasFloor == true,
          )
@@ -2108,7 +2108,7 @@ index 00000000..fa573bb0
 +    if (open) HorizonSettingsDialog(page) { open = false }
 +}
 diff --git a/app/src/main/java/com/irvingguerra/litedash/Preferences.kt b/app/src/main/java/com/irvingguerra/litedash/Preferences.kt
-index dd4242d9..91498a43 100644
+index bf2f7087..deba1fb3 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/Preferences.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/Preferences.kt
 @@ -39,6 +39,8 @@ internal object PrefKeys {
@@ -2120,7 +2120,7 @@ index dd4242d9..91498a43 100644
      const val CAR_FINISH = "car_finish"
      const val CAR_GLOSS = "car_gloss"
      /** Int ARGB; sin guardar = el color natural. */
-@@ -484,6 +486,23 @@ class Preferences(context: Context) {
+@@ -485,6 +487,23 @@ class Preferences(context: Context) {
      /** null = todavía no lo nombra (se muestra "Mi auto"). */
      var carName by string(PrefKeys.CAR_NAME)
  
@@ -2145,20 +2145,20 @@ index dd4242d9..91498a43 100644
      var carColor: Color
          get() = Color(_carColor)
 diff --git a/app/src/main/res/values-en/strings.xml b/app/src/main/res/values-en/strings.xml
-index 831a69cf..d6727f02 100644
+index a4e052d2..0ebd6c88 100644
 --- a/app/src/main/res/values-en/strings.xml
 +++ b/app/src/main/res/values-en/strings.xml
-@@ -1044,4 +1044,5 @@
+@@ -1069,4 +1069,5 @@
      <string name="service_distance_since">Driven since the last service</string>
      <string name="service_distance_due">Service is due (mileage)</string>
      <string name="service_distance_done_question">Mark the service as done? The distance to the next one starts over.</string>
 +    <string name="horizon_tab">Horizon Map</string>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 06ec0fc1..850a9a50 100644
+index 2306edee..3c87e815 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
-@@ -1074,4 +1074,5 @@
+@@ -1099,4 +1099,5 @@
      <string name="service_distance_since">Recorrido desde el último servicio</string>
      <string name="service_distance_due">Toca el servicio (kilometraje)</string>
      <string name="service_distance_done_question">¿Marcar el servicio como hecho? El recorrido para el siguiente empieza de nuevo.</string>
