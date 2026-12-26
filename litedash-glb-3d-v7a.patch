@@ -2199,7 +2199,7 @@ index bf2f7087..3e47a958 100644
          _cardOpacity = v
      }
 diff --git a/app/src/main/java/com/irvingguerra/litedash/SpeedLimit.kt b/app/src/main/java/com/irvingguerra/litedash/SpeedLimit.kt
-index 0d4ebc8a..1a9feca1 100644
+index 0d4ebc8a..33bdf3ba 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/SpeedLimit.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/SpeedLimit.kt
 @@ -1,5 +1,19 @@
@@ -2222,7 +2222,19 @@ index 0d4ebc8a..1a9feca1 100644
  import android.content.Context
  import android.media.AudioAttributes
  import android.media.AudioFormat
-@@ -537,15 +551,47 @@ internal fun SpeedLimitSign(d: Dependencies, size: Dp, modifier: Modifier = Modi
+@@ -518,7 +532,10 @@ internal fun SpeedLimitSign(d: Dependencies, size: Dp, modifier: Modifier = Modi
+     val kmh = d.bus.watch(Signal.SPEED)
+     val over = overLimit(kmh, limit, SpeedAlert.of(d.prefs.speedAlert), miles)
+     val shown = limitShown(limit, miles)
+-    val us = miles && androidx.compose.ui.text.intl.Locale.current.region in US_SIGN_COUNTRIES
++    // Many head units are left on English (US) wherever they are, so the clock's time zone has to agree too.
++    val zone = java.util.TimeZone.getDefault().id
++    val us = miles && androidx.compose.ui.text.intl.Locale.current.region in US_SIGN_COUNTRIES &&
++        (zone.startsWith("America/") || zone.startsWith("US/") || zone == "Pacific/Honolulu")
+     val label = stringResource(R.string.speed_limit_sign, stringResource(R.string.value_with_unit, shown.toString(), speedUnit(miles)))
+     val measurer = rememberTextMeasurer()
+     Canvas(modifier.size(size, if (us) size * US_SIGN_ASPECT else size).semantics { contentDescription = label }) {
+@@ -537,15 +554,47 @@ internal fun SpeedLimitSign(d: Dependencies, size: Dp, modifier: Modifier = Modi
              val big = measurer.measure(text, TextStyle(color = ink, fontSize = (w * if (text.length > 2) 0.34f else 0.42f).toSp(), fontWeight = FontWeight.Bold))
              drawText(big, topLeft = Offset((w - big.size.width) / 2f, h * 0.88f - big.size.height))
          } else {
