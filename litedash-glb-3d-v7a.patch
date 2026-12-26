@@ -1502,6 +1502,26 @@ Y4<P2-ST`40FF5*btzfRvmO0@61APPUvH$=8
 literal 0
 HcmV?d00001
 
+diff --git a/app/src/main/java/com/irvingguerra/litedash/AppearanceSettings.kt b/app/src/main/java/com/irvingguerra/litedash/AppearanceSettings.kt
+index c8d72221..ab71521a 100644
+--- a/app/src/main/java/com/irvingguerra/litedash/AppearanceSettings.kt
++++ b/app/src/main/java/com/irvingguerra/litedash/AppearanceSettings.kt
+@@ -187,6 +187,8 @@ private fun CardSettings(prefs: Preferences) {
+         prefs.cardStyle,
+         { prefs.cardStyle = it },
+     )
++    Label(stringResource(R.string.cards_roundness), Typography.label, c.textMuted)
++    LevelSlider(prefs.cardRadius / MAX_CARD_RADIUS, { prefs.previewCardRadius(it * MAX_CARD_RADIUS) }) { prefs.cardRadius = it * MAX_CARD_RADIUS }
+     if (prefs.cardStyle.see) {
+         Label(stringResource(R.string.cards_opacity), Typography.label, c.textMuted)
+         // El deslizador va de lo más transparente que se permite a sólida.
+@@ -425,3 +427,6 @@ private fun OpenOnBootSettings(prefs: Preferences) {
+ }
+ 
+ private fun Float.roundToTenth() = round(this * 10) / 10f
++
++/** The roundest the cards can be (dp). */
++private const val MAX_CARD_RADIUS = 32f
 diff --git a/app/src/main/java/com/irvingguerra/litedash/Car3DSettings.kt b/app/src/main/java/com/irvingguerra/litedash/Car3DSettings.kt
 new file mode 100644
 index 00000000..a9b139ff
@@ -2027,7 +2047,7 @@ index fba5719c..35f0b6d6 100644
  }
  
 diff --git a/app/src/main/java/com/irvingguerra/litedash/MapTile.kt b/app/src/main/java/com/irvingguerra/litedash/MapTile.kt
-index 850d42f5..7b8f8113 100644
+index 850d42f5..3c779f53 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/MapTile.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/MapTile.kt
 @@ -1,5 +1,10 @@
@@ -2047,8 +2067,8 @@ index 850d42f5..7b8f8113 100644
          // Lo de encima va sobre el mapa (un relleno propio): sin la sombra del vidrio.
 -        Card(Modifier.fillMaxSize()) { OnSolid {
 -            LiveMap(d, look, Modifier.fillMaxSize(), tileId, onTap = onTap)
-+        // No card behind it: the map fades out at its edges into the background.
-+        Box(Modifier.fillMaxSize()) { OnSolid {
++        // No card behind it, so the faded top edge shows the background. Corners follow the roundness setting.
++        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(Radius.card))) { OnSolid {
 +            LiveMap(d, look, Modifier.fillMaxSize(), tileId, onTap = onTap, fade = true)
              // La vuelta no llega al botón de la app.
              NextTurn(d, Modifier.align(Alignment.TopStart).padding(8.dp).widthIn(max = turnWidth))
@@ -2084,7 +2104,7 @@ index 850d42f5..7b8f8113 100644
              if (!centered || (look.tilted && !camera.following)) {
                  IconButton(Icons.recenter, camera::recenter, size = 44.dp, background = c.surface.copy(alpha = 0.9f), color = c.accent)
              }
-@@ -598,15 +605,25 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
+@@ -598,15 +605,22 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
              route = session?.route?.points, routeDone = s?.let { it.point + it.fraction } ?: 0f, marker = marker,
              roadMarks = rememberMapCameras(d), crossStreets = rememberCrossStreets(look),
              // De viaje y sin guía, la calle donde vas bajo tu flecha (guiando, la guía ya dice la calle).
@@ -2099,32 +2119,47 @@ index 850d42f5..7b8f8113 100644
      }
  }
  
-+/** Fades the map's edges to see-through. The bottom fades less, so the map credits stay readable. */
++/** A subtle fade along the map's top edge only. */
 +private fun Modifier.edgeFade(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
 +    .drawWithContent {
 +        drawContent()
-+        val clear = Color.Transparent
-+        val solid = Color.Black
-+        drawRect(Brush.horizontalGradient(0f to clear, 0.12f to solid, 0.88f to solid, 1f to clear), blendMode = BlendMode.DstIn)
-+        drawRect(Brush.verticalGradient(0f to clear, 0.12f to solid, 0.94f to solid, 1f to solid.copy(alpha = 0.6f)), blendMode = BlendMode.DstIn)
++        drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.12f to Color.Black, 1f to Color.Black), blendMode = BlendMode.DstIn)
 +    }
 +
  /** Sin hueco medido todavía: toda la pantalla. */
  private val WHOLE_SCREEN = Rect(0f, 0f, 1f, 1f)
  
 diff --git a/app/src/main/java/com/irvingguerra/litedash/Preferences.kt b/app/src/main/java/com/irvingguerra/litedash/Preferences.kt
-index bf2f7087..0ca49b8a 100644
+index bf2f7087..3e47a958 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/Preferences.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/Preferences.kt
-@@ -39,6 +39,7 @@ internal object PrefKeys {
+@@ -1,5 +1,7 @@
+ package com.irvingguerra.litedash
+ 
++import com.irvingguerra.litedash.core.ui.Radius
++import androidx.compose.ui.unit.dp
+ import com.irvingguerra.litedash.feature.car.StageThickness
+ import com.irvingguerra.litedash.feature.car.StageLook
+ import com.irvingguerra.litedash.feature.car.StageColor
+@@ -31,6 +33,8 @@ import kotlin.properties.ReadWriteProperty
+ import kotlin.reflect.KProperty
+ 
+ /** Claves y valores guardados en el dispositivo: cambiar estos nombres borraría los ajustes de quien ya tiene LiteDash. */
++private const val DEFAULT_CARD_RADIUS = 14f
++
+ internal object PrefKeys {
+     const val FILE = "settings"
+     const val THEME = "theme"
+@@ -39,6 +43,8 @@ internal object PrefKeys {
      const val SCALE = "scale"
      const val CAR_NAME = "car_name"
      const val CAR_COLOR = "car_color_argb"
++    const val CARD_RADIUS = "card_radius_dp"
 +    const val CAR3D_COLOR = "car3d_color_argb"
      const val CAR_FINISH = "car_finish"
      const val CAR_GLOSS = "car_gloss"
      /** Int ARGB; sin guardar = el color natural. */
-@@ -485,6 +486,17 @@ class Preferences(context: Context) {
+@@ -485,6 +491,17 @@ class Preferences(context: Context) {
      /** null = todavía no lo nombra (se muestra "Mi auto"). */
      var carName by string(PrefKeys.CAR_NAME)
  
@@ -2142,6 +2177,27 @@ index bf2f7087..0ca49b8a 100644
      private var _carColor by mutableIntStateOf(p.getInt(PrefKeys.CAR_COLOR, CarColors[0].toArgb()))
      var carColor: Color
          get() = Color(_carColor)
+@@ -572,6 +589,20 @@ class Preferences(context: Context) {
+             p.edit { putFloat(PrefKeys.CARD_OPACITY, v) }
+         }
+ 
++    // Corner roundness of the cards and widgets (dp); everything reads it through [Radius.card].
++    private var _cardRadius by mutableFloatStateOf(p.getFloat(PrefKeys.CARD_RADIUS, DEFAULT_CARD_RADIUS).also { Radius.card = it.dp })
++    var cardRadius: Float
++        get() = _cardRadius
++        set(v) {
++            previewCardRadius(v)
++            p.edit { putFloat(PrefKeys.CARD_RADIUS, v) }
++        }
++
++    fun previewCardRadius(v: Float) {
++        _cardRadius = v
++        Radius.card = v.dp
++    }
++
+     fun previewCardOpacity(v: Float) {
+         _cardOpacity = v
+     }
 diff --git a/app/src/main/java/com/irvingguerra/litedash/SpeedLimit.kt b/app/src/main/java/com/irvingguerra/litedash/SpeedLimit.kt
 index 0d4ebc8a..1a9feca1 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/SpeedLimit.kt
@@ -2218,11 +2274,86 @@ index 0d4ebc8a..1a9feca1 100644
  /** Dónde el letrero es el rectangular blanco («SPEED LIMIT»), con millas. */
  private val US_SIGN_COUNTRIES = setOf("US", "PR")
  
+diff --git a/app/src/main/res/values-en/strings.xml b/app/src/main/res/values-en/strings.xml
+index a4e052d2..2ea12ea6 100644
+--- a/app/src/main/res/values-en/strings.xml
++++ b/app/src/main/res/values-en/strings.xml
+@@ -1069,4 +1069,5 @@
+     <string name="service_distance_since">Driven since the last service</string>
+     <string name="service_distance_due">Service is due (mileage)</string>
+     <string name="service_distance_done_question">Mark the service as done? The distance to the next one starts over.</string>
++    <string name="cards_roundness">Corner roundness</string>
+ </resources>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index 2306edee..11a3b22f 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -1099,4 +1099,5 @@
+     <string name="service_distance_since">Recorrido desde el último servicio</string>
+     <string name="service_distance_due">Toca el servicio (kilometraje)</string>
+     <string name="service_distance_done_question">¿Marcar el servicio como hecho? El recorrido para el siguiente empieza de nuevo.</string>
++    <string name="cards_roundness">Redondez de las esquinas</string>
+ </resources>
+diff --git a/core/ui/src/main/java/com/irvingguerra/litedash/core/ui/Theme.kt b/core/ui/src/main/java/com/irvingguerra/litedash/core/ui/Theme.kt
+index f8e170b2..ad367d5e 100644
+--- a/core/ui/src/main/java/com/irvingguerra/litedash/core/ui/Theme.kt
++++ b/core/ui/src/main/java/com/irvingguerra/litedash/core/ui/Theme.kt
+@@ -1,5 +1,7 @@
+ package com.irvingguerra.litedash.core.ui
+ 
++import androidx.compose.runtime.setValue
++import androidx.compose.runtime.mutableStateOf
+ import android.annotation.SuppressLint
+ import androidx.compose.animation.core.animateDpAsState
+ import androidx.compose.foundation.background
+@@ -213,7 +215,7 @@ val TilePadding = 10.dp
+ /** Esquinas: moderadas (Irving pidió menos redondeado que la propuesta). */
+ object Radius {
+     /** Tarjetas del tablero y de Ajustes. */
+-    val card = 14.dp
++    var card by mutableStateOf(14.dp)
+     /** Cosas dentro de una tarjeta: portadas, botones, campos, filas. */
+     val inner = 10.dp
+     /** Detalles chicos (barras, indicadores). */
 diff --git a/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapFrame.kt b/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapFrame.kt
-index 62a51495..ba220889 100644
+index 62a51495..99d8aa33 100644
 --- a/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapFrame.kt
 +++ b/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapFrame.kt
-@@ -752,7 +752,6 @@ internal class MapFrame : ScreenPoint {
+@@ -1,5 +1,6 @@
+ package com.irvingguerra.litedash.feature.map
+ 
++import androidx.compose.ui.graphics.luminance
+ import android.graphics.Matrix as AndroidMatrix
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+@@ -47,7 +48,7 @@ private const val FLOW_GAP_DP = 24f
+ 
+ /** Tu flecha: gota blanca sobre un círculo azul con orilla blanca y un resplandor azul suave. */
+ private val ARROW_BODY = Color(0xFFF2F2F6)
+-private val ARROW_DISC = Color(0xFF4C9BE6)
++private val ARROW_DARK = Color(0xFF15181D)
+ 
+ /** La franja a escala real mide esto del ancho de tu auto. */
+ private const val RIBBON = 0.9f
+@@ -444,7 +445,7 @@ internal class MapFrame : ScreenPoint {
+     private var pin = Path()
+     private var arrowStroke = Stroke(0f)
+     private var glow: Brush? = null
+-    private var glowOf = 0
++    private var glowOf = Color.Unspecified
+     private var ringStroke = Stroke(0f)
+     private var unit = 1f
+ 
+@@ -625,7 +626,7 @@ internal class MapFrame : ScreenPoint {
+             drawIntoCanvas { drawCrossings(it.nativeCanvas, within, layout.placed, labelPaint?.textSize ?: 0f) }
+         }
+         if (pinShown) drawPin(accent)
+-        if (youShown) drawArrow(marker, focus, store.source.trace ?: 0)
++        if (youShown) drawArrow(marker, focus, accent)
+     }
+ 
+     /** La caja de las teselas del zoom del mapa (lo lejano de la vista inclinada, de menos zoom, no cuenta). */
+@@ -752,7 +753,6 @@ internal class MapFrame : ScreenPoint {
              if (x < -half || y < -half || x > size.width + half || y > size.height + half) continue
              if (within != null && !within.contains(Offset(x, y))) continue
              translate(x - half, y - half) {
@@ -2230,7 +2361,34 @@ index 62a51495..ba220889 100644
                  cameraSign(w)
              }
          }
-@@ -874,7 +873,7 @@ private class Segments {
+@@ -807,7 +807,7 @@ internal class MapFrame : ScreenPoint {
+      * Tu posición: la flecha redondeada con el rumbo, un poco acostada si está inclinado; o, con [marker], tu
+      * auto visto de atrás, siempre derecho (con él el mapa gira hacia donde vas: el auto no se gira).
+      */
+-    private fun DrawScope.drawArrow(marker: ImageBitmap?, focus: Rect?, tint: Int) {
++    private fun DrawScope.drawArrow(marker: ImageBitmap?, focus: Rect?, tint: Color) {
+         translate(you[0], you[1]) {
+             if (marker != null) {
+                 // Proporcional al hueco donde va (como el auto de Tesla o Waze): se ve igual de grande en 7" que en 12".
+@@ -820,7 +820,7 @@ internal class MapFrame : ScreenPoint {
+                 return@translate
+             }
+             scale(1f, squash, Offset.Zero) {
+-                val disc = if (tint != 0) Color(tint) else ARROW_DISC
++                val disc = tint
+                 if (glow == null || glowOf != tint) {
+                     glowOf = tint
+                     glow = Brush.radialGradient(
+@@ -831,7 +831,7 @@ internal class MapFrame : ScreenPoint {
+                 glow?.let { drawCircle(it, ARROW_GLOW * unit, Offset.Zero) }
+                 drawCircle(disc.copy(alpha = 0.92f), ARROW_DISC_DP * unit, Offset.Zero)
+                 drawCircle(Color.White.copy(alpha = 0.55f), ARROW_DISC_DP * unit, Offset.Zero, style = arrowStroke)
+-                rotate(arrowDegrees, Offset.Zero) { drawPath(arrow, ARROW_BODY) }
++                rotate(arrowDegrees, Offset.Zero) { drawPath(arrow, if (disc.luminance() > 0.6f) ARROW_DARK else ARROW_BODY) }
+             }
+         }
+     }
+@@ -874,7 +874,7 @@ private class Segments {
  private const val ROUTE_BACK_POINTS = 400
  
  /** Lo que mide de lado un radar en el mapa (dp). */
@@ -2274,3 +2432,102 @@ index 3a733902..4efbd545 100644
 +    drawCircle(Color(0xFFD0101E), 12f * u, at(0f, 4f))
 +    drawCircle(Color.White, 6.5f * u, at(0f, 4f))
  }
+diff --git a/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/CoverBleed.kt b/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/CoverBleed.kt
+index 3db231f4..448557b9 100644
+--- a/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/CoverBleed.kt
++++ b/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/CoverBleed.kt
+@@ -92,7 +92,7 @@ internal fun CoverBleed(
+                     // El texto ocupa lo que deja la carátula nítida de la derecha (puede pisar su orilla, que ya se fundió).
+                     Column(Modifier.fillMaxHeight().width(room).padding(TilePadding).padding(start = 6.dp), verticalArrangement = Arrangement.Center) {
+                         title()
+-                        controls(Modifier.padding(top = if (tall) 12.dp else 6.dp), !skip || room < COMPACT_BELOW)
++                        controls(Modifier.align(Alignment.CenterHorizontally).padding(top = if (tall) 12.dp else 6.dp), !skip || room < COMPACT_BELOW)
+                     }
+                 }
+             }
+diff --git a/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/MusicParts.kt b/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/MusicParts.kt
+index 0b87bd26..96731d7b 100644
+--- a/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/MusicParts.kt
++++ b/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/MusicParts.kt
+@@ -89,18 +89,21 @@ internal fun Controls(
+     compact: Boolean = false,
+     size: Dp = 56.dp,
+     playSize: Dp = 56.dp,
+-    gap: Dp = 0.dp,
++    gap: Dp = 14.dp,
+     lens: MusicRepository.Lens = repo.music,
+     playBackground: Color = LocalColors.current.primary,
+     playColor: Color = LocalColors.current.onPrimary,
+     skipBackground: Color = Color.Transparent,
+ ) {
+-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+-        if (!compact) IconButton(Icons.previous, { lens.previous() }, size = size, background = skipBackground)
+-        if (!compact) Spacer(Modifier.width(gap))
+-        IconButton(if (playing || loading) Icons.pause else Icons.play, { lens.toggle(shownPlaying = playing || loading) }, size = playSize, background = playBackground, color = playColor)
+-        if (!compact) Spacer(Modifier.width(gap))
+-        if (!compact) IconButton(Icons.next, { lens.next() }, size = size, background = skipBackground)
++    BoxWithConstraints(modifier) {
++        val space = if (compact) 0.dp else minOf(gap, (maxWidth - size * 2 - playSize) / 2).coerceAtLeast(0.dp)
++        Row(verticalAlignment = Alignment.CenterVertically) {
++            if (!compact) IconButton(Icons.previous, { lens.previous() }, size = size, background = skipBackground)
++            if (!compact) Spacer(Modifier.width(space))
++            IconButton(if (playing || loading) Icons.pause else Icons.play, { lens.toggle(shownPlaying = playing || loading) }, size = playSize, background = playBackground, color = playColor)
++            if (!compact) Spacer(Modifier.width(space))
++            if (!compact) IconButton(Icons.next, { lens.next() }, size = size, background = skipBackground)
++        }
+     }
+ }
+ 
+@@ -259,7 +262,7 @@ internal fun MediaTile(
+                         if (tall) {
+                             Spacer(Modifier.height(12.dp))
+                             // Sin carátula al lado, los botones al centro del widget (con ella, bajo el título).
+-                            controls(if (withArtwork) Modifier else Modifier.align(Alignment.CenterHorizontally), !skip)
++                            controls(Modifier.align(Alignment.CenterHorizontally), !skip)
+                         }
+                     }
+                     if (!tall) controls(Modifier, compact)
+@@ -289,7 +292,7 @@ fun OnFilesEmpty(repo: MusicRepository, enabled: Boolean, open: () -> Unit) {
+  * Lo que necesita la columna del título con los tres controles abajo, la carátula más chica que vale la
+  * pena y la altura desde la que cabe la etiqueta arriba del texto.
+  */
+-private val TALL_TEXT_MIN = 200.dp
++private val TALL_TEXT_MIN = 230.dp
+ private val ARTWORK_MIN = 72.dp
+ /** Desde este alto, un widget alto y angosto lleva la carátula chica junto al título (con el avance y sus tiempos). */
+ private val STACKED_TALL_MIN = 190.dp
+@@ -408,9 +411,9 @@ internal class ControlSizes(val size: Dp, val play: Dp, val gap: Dp)
+ 
+ /** Los botones de la música y la radio en grande según el lugar ([wide] = la vista ancha, ver [LocalWide]). */
+ internal fun ControlsFit.sizes(wide: Boolean) = when {
+-    this != ControlsFit.FULL -> ControlSizes(52.dp, 60.dp, 8.dp)
+-    wide -> ControlSizes(72.dp, 88.dp, 36.dp)
+-    else -> ControlSizes(64.dp, 76.dp, 12.dp)
++    this != ControlsFit.FULL -> ControlSizes(52.dp, 60.dp, 18.dp)
++    wide -> ControlSizes(72.dp, 88.dp, 44.dp)
++    else -> ControlSizes(64.dp, 76.dp, 22.dp)
+ }
+ 
+ /** Cuánto lugar tienen los controles de la vista en grande (ver [NowPlaying]). */
+diff --git a/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/RadioTile.kt b/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/RadioTile.kt
+index fdae0fe9..cb2a7715 100644
+--- a/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/RadioTile.kt
++++ b/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/RadioTile.kt
+@@ -43,7 +43,7 @@ fun RadioTile(
+         text = { tall -> StationText(repo, song, tall) },
+         controls = { m, compact ->
+             RadioControls(
+-                repo, song, onIdle, m, compact = compact, gap = 8.dp,
++                repo, song, onIdle, m, compact = compact, gap = 18.dp,
+                 playBackground = c.text, playColor = c.background, skipBackground = c.surfaceHigh,
+             )
+         },
+@@ -111,7 +111,7 @@ internal fun RadioControls(
+     compact: Boolean = false,
+     size: Dp = 56.dp,
+     playSize: Dp = 56.dp,
+-    gap: Dp = 0.dp,
++    gap: Dp = 14.dp,
+     playBackground: Color = LocalColors.current.primary,
+     playColor: Color = LocalColors.current.onPrimary,
+     skipBackground: Color = Color.Transparent,
