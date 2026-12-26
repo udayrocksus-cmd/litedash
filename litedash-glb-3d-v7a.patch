@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
-index ff08e8e6..79392307 100644
+index ff08e8e6..47146f97 100644
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
 @@ -53,11 +53,13 @@ android {
@@ -37,14 +37,6 @@ index ff08e8e6..79392307 100644
      // El módulo Pro, si está (ver settings.gradle.kts).
      if (findProject(":pro") != null) implementation(project(":pro"))
      implementation(project(":core:ui"))
-@@ -166,6 +171,7 @@ dependencies {
-     implementation(project(":feature:music"))
-     implementation(project(":feature:player"))
-     implementation(project(":feature:car"))
-+    implementation(project(":feature:horizon"))
-     // Play prohíbe actualizarse por fuera de la tienda: el actualizador solo viaja en la versión de GitHub.
-     "githubImplementation"(project(":feature:updater"))
-     implementation(project(":feature:navigation"))
 diff --git a/app/proguard-rules.pro b/app/proguard-rules.pro
 index 7e12458b..6752de8b 100644
 --- a/app/proguard-rules.pro
@@ -1510,22 +1502,6 @@ Y4<P2-ST`40FF5*btzfRvmO0@61APPUvH$=8
 literal 0
 HcmV?d00001
 
-diff --git a/app/src/main/java/com/irvingguerra/litedash/AppsSettings.kt b/app/src/main/java/com/irvingguerra/litedash/AppsSettings.kt
-index a8aa65ab..d89f77a8 100644
---- a/app/src/main/java/com/irvingguerra/litedash/AppsSettings.kt
-+++ b/app/src/main/java/com/irvingguerra/litedash/AppsSettings.kt
-@@ -42,9 +42,10 @@ internal fun AppsSettings(d: Dependencies) {
-  */
- @Composable
- internal fun NavigationSettings(d: Dependencies, requestMap: () -> Unit) {
--    when (tabs(listOf(R.string.tile_map, R.string.map_offline, R.string.guide_tab), NAVIGATION_TABS)) {
-+    when (tabs(listOf(R.string.tile_map, R.string.map_offline, R.string.guide_tab, R.string.horizon_tab), NAVIGATION_TABS)) {
-         MAP_TAB -> MapTabSettings(d)
-         OFFLINE_TAB -> SettingsCard { MapOfflineSettings(d, requestMap) }
-+        3 -> HorizonTabSettings(d.prefs)
-         else -> GuideSettings(d)
-     }
- }
 diff --git a/app/src/main/java/com/irvingguerra/litedash/Car3DSettings.kt b/app/src/main/java/com/irvingguerra/litedash/Car3DSettings.kt
 new file mode 100644
 index 00000000..a9b139ff
@@ -2001,19 +1977,6 @@ index 00000000..be489026
 +        }
 +    }
 +}
-diff --git a/app/src/main/java/com/irvingguerra/litedash/Home.kt b/app/src/main/java/com/irvingguerra/litedash/Home.kt
-index c21c1880..a3a25893 100644
---- a/app/src/main/java/com/irvingguerra/litedash/Home.kt
-+++ b/app/src/main/java/com/irvingguerra/litedash/Home.kt
-@@ -403,7 +403,7 @@ fun TileContent(d: Dependencies, p: Tile, loaded: List<App>?, car: CarPackage?,
-             actions.onPanel(Panel.AppsSettings)
-         }
-         TileTypes.TIRES -> TiresTile(d, showCar = p.flag(WidgetFlags.CAR), onOpen = actions.onTires, onSettings = { actions.onPanel(Panel.TiresSettings) })
--        TileTypes.MAP -> Box(Modifier.expandable(p, actions)) {
-+        TileTypes.MAP -> if (d.prefs.horizonMap) HorizonTile(editing = actions.editing()) else Box(Modifier.expandable(p, actions)) {
-             // Con «Navegar con: App de mapas», el toque y Casa/Trabajo abren esa app; si no, todo es el mapa de LiteDash.
-             val app = externalMapApp(d, apps)
-             MapTile(
 diff --git a/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt b/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
 index fba5719c..35f0b6d6 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
@@ -2063,73 +2026,108 @@ index fba5719c..35f0b6d6 100644
      }
  }
  
-diff --git a/app/src/main/java/com/irvingguerra/litedash/Horizon.kt b/app/src/main/java/com/irvingguerra/litedash/Horizon.kt
-new file mode 100644
-index 00000000..fa573bb0
---- /dev/null
-+++ b/app/src/main/java/com/irvingguerra/litedash/Horizon.kt
-@@ -0,0 +1,38 @@
-+package com.irvingguerra.litedash
-+
-+import androidx.compose.foundation.layout.*
-+import androidx.compose.runtime.*
-+import androidx.compose.ui.Alignment
-+import androidx.compose.ui.Modifier
-+import androidx.compose.ui.unit.dp
-+import com.headunit.launcher.HORIZON_OFFLINE_MAPS
-+import com.headunit.launcher.HorizonMap
-+import com.headunit.launcher.HorizonSettingsDialog
-+import com.irvingguerra.litedash.core.ui.Button
-+import com.irvingguerra.litedash.core.ui.Label
-+import com.irvingguerra.litedash.core.ui.Typography
-+
-+/** The home map widget with Horizon Nav in it. Not started while editing or while a panel covers home. */
-+@Composable
-+internal fun HorizonTile(editing: Boolean) {
-+    if (editing || LocalHomeCovered.current) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-+        Label("Horizon Map", Typography.title)
-+    } else HorizonMap(Modifier.fillMaxSize())
-+}
-+
-+/** Settings → Navigation → Horizon Map. */
-+@OptIn(ExperimentalLayoutApi::class)
-+@Composable
-+internal fun HorizonTabSettings(prefs: Preferences) {
-+    var open by remember { mutableStateOf(false) }
-+    var page by remember { mutableStateOf<Int?>(null) }
-+    SettingsCard("Horizon Map") {
-+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-+            Button(if (prefs.horizonMap) "Home map: Horizon" else "Home map: LiteDash", { prefs.horizonMap = !prefs.horizonMap }, primary = prefs.horizonMap)
-+            Button("Download offline maps", { page = HORIZON_OFFLINE_MAPS; open = true })
-+            Button("All Horizon settings", { page = null; open = true })
-+        }
-+        Label("Horizon Nav by benbishop028-arch, GPL-3.0. Voice, routes, units and offline maps are set in its settings.", Typography.small)
+diff --git a/app/src/main/java/com/irvingguerra/litedash/MapTile.kt b/app/src/main/java/com/irvingguerra/litedash/MapTile.kt
+index 850d42f5..7b8f8113 100644
+--- a/app/src/main/java/com/irvingguerra/litedash/MapTile.kt
++++ b/app/src/main/java/com/irvingguerra/litedash/MapTile.kt
+@@ -1,5 +1,10 @@
+ package com.irvingguerra.litedash
+ 
++import androidx.compose.ui.draw.drawWithContent
++import androidx.compose.ui.graphics.BlendMode
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.CompositingStrategy
++import androidx.compose.ui.graphics.graphicsLayer
+ import android.content.Context
+ import android.graphics.Bitmap
+ import android.os.Build
+@@ -177,8 +182,9 @@ fun MapTile(
+         val withPlaces = maxHeight >= PLACES_HEIGHT
+         val withCompass = maxHeight >= COMPASS_HEIGHT
+         // Lo de encima va sobre el mapa (un relleno propio): sin la sombra del vidrio.
+-        Card(Modifier.fillMaxSize()) { OnSolid {
+-            LiveMap(d, look, Modifier.fillMaxSize(), tileId, onTap = onTap)
++        // No card behind it: the map fades out at its edges into the background.
++        Box(Modifier.fillMaxSize()) { OnSolid {
++            LiveMap(d, look, Modifier.fillMaxSize(), tileId, onTap = onTap, fade = true)
+             // La vuelta no llega al botón de la app.
+             NextTurn(d, Modifier.align(Alignment.TopStart).padding(8.dp).widthIn(max = turnWidth))
+             if (withPlaces) {
+@@ -480,6 +486,7 @@ private fun LiveMap(
+     route: IntArray? = null,
+     fixedZoom: Int? = null,
+     focus: Rect? = null,
++    fade: Boolean = false,
+ ) {
+     val c = LocalColors.current
+     KeepTripRunning(d.trip)
+@@ -499,11 +506,11 @@ private fun LiveMap(
+             return@BoxWithConstraints
+         }
+         // De viaje, la calle donde vas va debajo de tu flecha (estilo Tesla); detenido o con el mapa movido, abajo a la izquierda.
+-        val streetUnder = overlay && camera.driving && centered && route == null && pin == null
++        val streetUnder = overlay && centered && route == null && pin == null
+         // Tu auto de espaldas en vez de la flecha, si lo pediste y hay uno bajado (si no, la flecha).
+         val marker = if (look.car) rememberRearMarker(d, d.cars.pkg(d.prefs.carModel)) else null
+         MapCanvas(
+-            store, position.latitude, position.longitude, d.trip.bearing, kmh, look, Modifier.fillMaxSize(), camera, navigating,
++            store, position.latitude, position.longitude, d.trip.bearing, kmh, look, Modifier.fillMaxSize().then(if (fade) Modifier.edgeFade() else Modifier), camera, navigating,
+             active = active, onTap = onTap, pin = pin, onLongPress = onLongPress, route = route, fixedZoom = fixedZoom, focus = focus,
+             marker = marker, roadMarks = rememberMapCameras(d), crossStreets = rememberCrossStreets(look),
+             underArrow = if (streetUnder) camera.street?.let { { StreetPill(it) } } else null,
+@@ -523,7 +530,7 @@ private fun LiveMap(
+         ) {
+             // En 3D, también si lo pellizcaste (se soltó de ti) aunque el centro no se haya movido.
+             // El límite de la calle, arriba de lo demás (si cabe).
+-            if (tall) SpeedLimitSign(d, if (bigSign) LIMIT_SIGN else LIMIT_SIGN_SMALL)
++            if (tall) SpeedPill(d, if (bigSign) LIMIT_SIGN else LIMIT_SIGN_SMALL)
+             if (!centered || (look.tilted && !camera.following)) {
+                 IconButton(Icons.recenter, camera::recenter, size = 44.dp, background = c.surface.copy(alpha = 0.9f), color = c.accent)
+             }
+@@ -598,15 +605,25 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
+             route = session?.route?.points, routeDone = s?.let { it.point + it.fraction } ?: 0f, marker = marker,
+             roadMarks = rememberMapCameras(d), crossStreets = rememberCrossStreets(look),
+             // De viaje y sin guía, la calle donde vas bajo tu flecha (guiando, la guía ya dice la calle).
+-            underArrow = if (session == null && camera.driving) camera.street?.let { { StreetPill(it) } } else null,
++            underArrow = if (session == null) camera.street?.let { { StreetPill(it) } } else null,
+         )
+         if (!guiding && focus != null) Box(Modifier.offset(maxWidth * hole.left, maxHeight * hole.top).size(maxWidth * hole.width, maxHeight * hole.height)) {
+             NextTurn(d, Modifier.align(Alignment.TopStart).padding(12.dp).widthIn(max = 420.dp))
+-            SpeedLimitSign(d, LIMIT_SIGN_SMALL, Modifier.align(Alignment.BottomStart).padding(12.dp))
++            SpeedPill(d, LIMIT_SIGN_SMALL, Modifier.align(Alignment.BottomStart).padding(12.dp))
+         }
+     }
+ }
+ 
++/** Fades the map's edges to see-through. The bottom fades less, so the map credits stay readable. */
++private fun Modifier.edgeFade(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
++    .drawWithContent {
++        drawContent()
++        val clear = Color.Transparent
++        val solid = Color.Black
++        drawRect(Brush.horizontalGradient(0f to clear, 0.12f to solid, 0.88f to solid, 1f to clear), blendMode = BlendMode.DstIn)
++        drawRect(Brush.verticalGradient(0f to clear, 0.12f to solid, 0.94f to solid, 1f to solid.copy(alpha = 0.6f)), blendMode = BlendMode.DstIn)
 +    }
-+    if (open) HorizonSettingsDialog(page) { open = false }
-+}
++
+ /** Sin hueco medido todavía: toda la pantalla. */
+ private val WHOLE_SCREEN = Rect(0f, 0f, 1f, 1f)
+ 
 diff --git a/app/src/main/java/com/irvingguerra/litedash/Preferences.kt b/app/src/main/java/com/irvingguerra/litedash/Preferences.kt
-index bf2f7087..deba1fb3 100644
+index bf2f7087..0ca49b8a 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/Preferences.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/Preferences.kt
-@@ -39,6 +39,8 @@ internal object PrefKeys {
+@@ -39,6 +39,7 @@ internal object PrefKeys {
      const val SCALE = "scale"
      const val CAR_NAME = "car_name"
      const val CAR_COLOR = "car_color_argb"
-+    const val HORIZON_MAP = "horizon_map"
 +    const val CAR3D_COLOR = "car3d_color_argb"
      const val CAR_FINISH = "car_finish"
      const val CAR_GLOSS = "car_gloss"
      /** Int ARGB; sin guardar = el color natural. */
-@@ -485,6 +487,23 @@ class Preferences(context: Context) {
+@@ -485,6 +486,17 @@ class Preferences(context: Context) {
      /** null = todavía no lo nombra (se muestra "Mi auto"). */
      var carName by string(PrefKeys.CAR_NAME)
  
-+    /** The home map widget shows Horizon Nav instead of LiteDash's map. */
-+    private var _horizonMap by mutableStateOf(p.getBoolean(PrefKeys.HORIZON_MAP, false))
-+    var horizonMap: Boolean
-+        get() = _horizonMap
-+        set(v) { _horizonMap = v; p.edit { putBoolean(PrefKeys.HORIZON_MAP, v) } }
-+
 +    /** Paint of the 3D (GLB) car. Separate from [carColor], so a design change doesn't repaint it. */
 +    private var _car3dColor by mutableIntStateOf(p.getInt(PrefKeys.CAR3D_COLOR, MILK_WHITE.toArgb()))
 +    var car3dColor: Color
@@ -2144,434 +2142,135 @@ index bf2f7087..deba1fb3 100644
      private var _carColor by mutableIntStateOf(p.getInt(PrefKeys.CAR_COLOR, CarColors[0].toArgb()))
      var carColor: Color
          get() = Color(_carColor)
-diff --git a/app/src/main/res/values-en/strings.xml b/app/src/main/res/values-en/strings.xml
-index a4e052d2..0ebd6c88 100644
---- a/app/src/main/res/values-en/strings.xml
-+++ b/app/src/main/res/values-en/strings.xml
-@@ -1069,4 +1069,5 @@
-     <string name="service_distance_since">Driven since the last service</string>
-     <string name="service_distance_due">Service is due (mileage)</string>
-     <string name="service_distance_done_question">Mark the service as done? The distance to the next one starts over.</string>
-+    <string name="horizon_tab">Horizon Map</string>
- </resources>
-diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 2306edee..3c87e815 100644
---- a/app/src/main/res/values/strings.xml
-+++ b/app/src/main/res/values/strings.xml
-@@ -1099,4 +1099,5 @@
-     <string name="service_distance_since">Recorrido desde el último servicio</string>
-     <string name="service_distance_due">Toca el servicio (kilometraje)</string>
-     <string name="service_distance_done_question">¿Marcar el servicio como hecho? El recorrido para el siguiente empieza de nuevo.</string>
-+    <string name="horizon_tab">Horizon Map</string>
- </resources>
-diff --git a/feature/horizon/.gitignore b/feature/horizon/.gitignore
-new file mode 100644
-index 00000000..305fc46d
---- /dev/null
-+++ b/feature/horizon/.gitignore
-@@ -0,0 +1,6 @@
-+# Fetched from Horizon-Maps by fetch.sh; only the host code below is ours.
-+upstream/
-+src/main/kotlin/com/
-+src/main/assets/
-+src/main/res/
-+src/main/cpp/
-diff --git a/feature/horizon/build.gradle.kts b/feature/horizon/build.gradle.kts
-new file mode 100644
-index 00000000..446c4b73
---- /dev/null
-+++ b/feature/horizon/build.gradle.kts
-@@ -0,0 +1,63 @@
-+plugins {
-+    alias(libs.plugins.android.library)
-+    alias(libs.plugins.kotlin.compose)
-+}
-+
-+android {
-+    // Horizon's own namespace, so its sources build unchanged.
-+    namespace = "com.headunit.launcher"
-+    compileSdk = libs.versions.compileSdk.get().toInt()
-+    defaultConfig {
-+        minSdk = libs.versions.minSdk.get().toInt()
-+        consumerProguardFiles("consumer-rules.pro")
-+        ndk { abiFilters += "armeabi-v7a" }
-+        externalNativeBuild { cmake { arguments += "-DANDROID_STL=c++_static"; cppFlags += "-std=c++17" } }
-+        fun text(name: String, value: String) = buildConfigField("String", name, "\"$value\"")
-+        text("VERSION_NAME", "litedash-86037b3")
-+        buildConfigField("int", "VERSION_CODE", "1")
-+        text("FLAVOR", "public")
-+        text("STORE", "github")
-+        text("TOMTOM_API_KEY", "")
-+        text("DEFAULT_MAP", "maplibre")
-+        text("UPDATE_REPO", "benbishop028-arch/Horizon-Maps")
-+        text("UPDATE_APK", "")
-+        text("KEY_SERVER", "")
-+        // Horizon's own servers: shared road reports and the offline search files.
-+        text("REPORT_SERVER", "https://horizon-maps-keys.benbishop028.workers.dev")
-+        text("SEARCH_FILES", "https://files.hrznmaps.com")
-+        // LiteDash updates itself; Horizon must not try to.
-+        buildConfigField("boolean", "SELF_UPDATE", "false")
-+        buildConfigField("boolean", "TRYOUT", "false")
-+    }
-+    buildFeatures {
-+        compose = true
-+        buildConfig = true
-+    }
-+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
-+    compileOptions {
-+        sourceCompatibility = JavaVersion.VERSION_17
-+        targetCompatibility = JavaVersion.VERSION_17
-+    }
-+}
-+
-+kotlin { jvmToolchain(17) }
-+
-+dependencies {
-+    implementation(platform(libs.compose.bom))
-+    implementation("androidx.compose.ui:ui")
-+    implementation("androidx.compose.foundation:foundation")
-+    implementation("androidx.compose.material3:material3")
-+    implementation("androidx.compose.material:material-icons-extended:1.7.8")
-+    implementation("com.google.zxing:core:3.5.3")
-+    implementation("androidx.activity:activity-compose:1.10.1")
-+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.1")
-+    implementation("androidx.core:core-ktx:1.16.0")
-+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-+    implementation("com.mapbox.mapboxsdk:mapbox-sdk-geojson:5.8.0")
-+    implementation("androidx.car.app:app:1.4.0")
-+    implementation("androidx.car.app:app-projected:1.4.0")
-+    implementation("io.github.rallista:valhalla-mobile:0.6.4")
-+    implementation("com.squareup.moshi:moshi-kotlin:1.15.1")
-+    implementation("org.maplibre.gl:android-sdk-opengl:13.8.0")
-+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-+}
-diff --git a/feature/horizon/consumer-rules.pro b/feature/horizon/consumer-rules.pro
-new file mode 100644
-index 00000000..04e2f669
---- /dev/null
-+++ b/feature/horizon/consumer-rules.pro
-@@ -0,0 +1,33 @@
-+-keep class com.valhalla.** { *; }
-+-keep class io.github.rallista.** { *; }
-+-dontwarn com.valhalla.**
-+-dontwarn io.github.rallista.**
-+-keep class com.squareup.moshi.** { *; }
-+-keep class kotlin.Metadata { *; }
-+-dontwarn com.squareup.moshi.**
-+-dontwarn org.jetbrains.annotations.**
-+-keep class androidx.car.app.** { *; }
-+-dontwarn androidx.car.app.**
-+-keep class org.maplibre.** { *; }
-+-dontwarn org.maplibre.**
-+-keep class com.headunit.launcher.LandmarkLayer {
-+    public void nativeInit();
-+    public void nativeRender(double[]);
-+    public void nativeContextLost();
-+    public void nativeDeinit();
-+    native <methods>;
-+}
-+-keep class com.headunit.launcher.LandmarkLayer$CarOnTop {
-+    public void nativeInit();
-+    public void nativeRender(double[]);
-+    public void nativeContextLost();
-+    public void nativeDeinit();
-+}
-+-keepclassmembers class org.maplibre.android.maps.MapLibreMap { private final org.maplibre.android.maps.NativeMap nativeMapView; }
-+-keepclassmembers class org.maplibre.android.maps.NativeMapView { public void setMaxPitch(double); }
-+-keepclassmembers class org.maplibre.android.maps.NativeMapView { public void setPitch(double, long); }
-+-keep class com.mapbox.geojson.** { *; }
-+-dontwarn com.mapbox.geojson.**
-+-keep class com.google.gson.** { *; }
-+-dontwarn com.google.gson.**
-+-dontwarn com.google.auto.value.**
-diff --git a/feature/horizon/fetch.sh b/feature/horizon/fetch.sh
-new file mode 100644
-index 00000000..42ee0a3e
---- /dev/null
-+++ b/feature/horizon/fetch.sh
-@@ -0,0 +1,35 @@
-+#!/usr/bin/env bash
-+# Gets Horizon Nav (GPL-3.0, https://github.com/benbishop028-arch/Horizon-Maps) at a fixed commit and lays it into this module.
-+# To update Horizon, change REF and build. If one of the edits below no longer matches, the build stops and says so.
-+set -euo pipefail
-+REPO=https://github.com/benbishop028-arch/Horizon-Maps.git
-+REF=86037b3c29e91223fb95e2abd0da334889e78380
-+cd "$(dirname "$0")"
-+[ "$(cat upstream/.ready 2>/dev/null || true)" = "$REF" ] && exit 0
-+rm -rf upstream src/main/kotlin/com src/main/assets src/main/res src/main/cpp
-+git init -q upstream
-+git -C upstream fetch -q --depth 1 "$REPO" "$REF"
-+git -C upstream checkout -q FETCH_HEAD
-+A=upstream/app/src
-+mkdir -p src/main/kotlin src/main/res
-+cp -r $A/main/kotlin/com src/main/kotlin/
-+cp -r $A/public/kotlin/com/. src/main/kotlin/com/
-+cp -r $A/main/assets $A/main/cpp src/main/
-+cp -r $A/main/res/drawable* src/main/res/
-+# LiteDash has its own activity; a small stand-in with this name is in litedashhost.
-+rm src/main/kotlin/com/headunit/launcher/MainActivity.kt
-+python3 - <<'PY'
-+import pathlib
-+p = pathlib.Path('src/main/kotlin/com/headunit/launcher/ui/App.kt')
-+s = p.read_text()
-+def sub(old, new):
-+    global s
-+    assert s.count(old) == 1, f'Horizon changed, update fetch.sh: {old!r} found {s.count(old)} times'
-+    s = s.replace(old, new)
-+# Screen brightness and keep-awake belong to LiteDash.
-+sub('val win = findActivity(hostCtx)?.window ?: return@LaunchedEffect', 'val win = findActivity(hostCtx)?.window?.takeIf { false } ?: return@LaunchedEffect')
-+# LiteDash is the home screen: Back must not send it to the background.
-+sub('BackHandler(enabled = !settings) { findActivity(hostCtx)?.moveTaskToBack(true) }', '')
-+p.write_text(s)
-+PY
-+echo "$REF" > upstream/.ready
-diff --git a/feature/horizon/src/main/AndroidManifest.xml b/feature/horizon/src/main/AndroidManifest.xml
-new file mode 100644
-index 00000000..ab0170ab
---- /dev/null
-+++ b/feature/horizon/src/main/AndroidManifest.xml
-@@ -0,0 +1,20 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-+    <uses-permission android:name="android.permission.INTERNET" />
-+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-+    <uses-permission android:name="android.permission.WAKE_LOCK" />
-+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-+
-+    <application>
-+        <!-- Horizon's notifications open "MainActivity": this one hands over to LiteDash. -->
-+        <activity android:name=".MainActivity" android:exported="false" android:theme="@android:style/Theme.NoDisplay" />
-+        <service android:name=".PackDownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
-+        <service android:name=".NavService" android:exported="false" android:foregroundServiceType="location" />
-+    </application>
-+</manifest>
-diff --git a/feature/horizon/src/main/kotlin/litedashhost/HorizonHost.kt b/feature/horizon/src/main/kotlin/litedashhost/HorizonHost.kt
-new file mode 100644
-index 00000000..cadcb33f
---- /dev/null
-+++ b/feature/horizon/src/main/kotlin/litedashhost/HorizonHost.kt
-@@ -0,0 +1,171 @@
-+package com.headunit.launcher
-+
-+import android.Manifest
-+import android.content.Context
-+import android.content.ContextWrapper
-+import android.content.pm.PackageManager
-+import android.content.res.Configuration
-+import androidx.activity.ComponentActivity
-+import androidx.compose.foundation.background
-+import androidx.compose.foundation.layout.Box
-+import androidx.compose.foundation.layout.BoxWithConstraints
-+import androidx.compose.foundation.layout.fillMaxSize
-+import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.CompositionLocalProvider
-+import androidx.compose.runtime.DisposableEffect
-+import androidx.compose.runtime.LaunchedEffect
-+import androidx.compose.runtime.getValue
-+import androidx.compose.runtime.mutableStateOf
-+import androidx.compose.runtime.remember
-+import androidx.compose.runtime.setValue
-+import androidx.compose.runtime.snapshotFlow
-+import androidx.compose.ui.Modifier
-+import androidx.compose.ui.draw.clipToBounds
-+import androidx.compose.ui.platform.LocalConfiguration
-+import androidx.compose.ui.platform.LocalContext
-+import androidx.compose.ui.platform.LocalDensity
-+import androidx.compose.ui.unit.Density
-+import androidx.compose.ui.window.Dialog
-+import androidx.compose.ui.window.DialogProperties
-+import androidx.core.app.ActivityCompat
-+import androidx.core.content.ContextCompat
-+import androidx.lifecycle.DefaultLifecycleObserver
-+import androidx.lifecycle.LifecycleOwner
-+import androidx.lifecycle.lifecycleScope
-+import com.headunit.launcher.ui.App
-+import com.headunit.launcher.ui.LocalVw
-+import com.headunit.launcher.ui.SettingsScreen
-+import com.headunit.launcher.ui.VwTheme
-+import kotlinx.coroutines.Job
-+import kotlinx.coroutines.flow.distinctUntilChanged
-+import kotlinx.coroutines.launch
-+
-+/** What Horizon's own activity would set up and look after, tied to LiteDash's activity instead. */
-+private class Session(val activity: ComponentActivity) : DefaultLifecycleObserver {
-+    val prefs = Prefs(activity.applicationContext)
-+    val map: MapBinding
-+    val engine: NavEngine
-+    private val jobs = mutableListOf<Job>()
-+
-+    init {
-+        val app = activity.applicationContext
-+        L.set(prefs.s(PreferenceKeys.APP_LANG, "auto"))
-+        // No "what's new" card or Play Store invitation inside LiteDash.
-+        prefs.put(PreferenceKeys.WHATS_NEW_SEEN_VERSION, BuildConfig.VERSION_NAME)
-+        prefs.put(PreferenceKeys.PLAY_INVITE, "never")
-+        map = MapBinding(activity, true, 0.8f).also { it.setArrowScale(prefs.arrowScale()) }
-+        val saved = prefs.s(PreferenceKeys.STARTPOS, "").split(',')
-+        val lat = saved.getOrNull(0)?.toDoubleOrNull()
-+        val lon = saved.getOrNull(1)?.toDoubleOrNull()
-+        if (lat != null && lon != null) map.startAt(LL(lat, lon), saved.getOrNull(2)?.toDoubleOrNull()?.takeIf { it >= 0 })
-+        engine = NavEngine(app, prefs, map)
-+        activity.lifecycle.addObserver(map)
-+        activity.lifecycle.addObserver(this)
-+        jobs += activity.lifecycleScope.launch {
-+            snapshotFlow { if (guiding()) (engine.dest?.name ?: "your destination") else null }.distinctUntilChanged().collect { to ->
-+                if (to != null && hasLocation()) NavService.start(app, "Navigating to $to") else if (to == null) NavService.stop(app)
-+            }
-+        }
-+        jobs += activity.lifecycleScope.launch {
-+            snapshotFlow { if (guiding()) Pair(engine.turn, engine.eta) else null }.collect { turn ->
-+                if (turn != null) runCatching {
-+                    NavService.update(app, turn.first, turn.second, engine.imperial, !engine.mirrored,
-+                        engine.roundaboutClockwise, prefs.b(PreferenceKeys.TURN_NOTIF, true))
-+                }
-+            }
-+        }
-+    }
-+
-+    private fun guiding() = (engine.route != null && !engine.previewing) || engine.simMode != 0 || engine.walk != null
-+
-+    fun hasLocation() =
-+        ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-+
-+    override fun onStart(owner: LifecycleOwner) { engine.appVisible = true }
-+
-+    override fun onResume(owner: LifecycleOwner) {
-+        engine.onOpened()
-+        if (hasLocation()) engine.cameBack()
-+    }
-+
-+    override fun onStop(owner: LifecycleOwner) {
-+        engine.appVisible = false
-+        engine.wentAway()
-+        if (!guiding()) engine.stopLocation()
-+    }
-+
-+    override fun onDestroy(owner: LifecycleOwner) {
-+        jobs.forEach { it.cancel() }
-+        NavService.stop(activity.applicationContext)
-+        engine.shutdown()
-+        activity.lifecycle.removeObserver(map)
-+        activity.lifecycle.removeObserver(this)
-+        if (session === this) session = null
-+    }
-+}
-+
-+private var session: Session? = null
-+
-+private tailrec fun Context.componentActivity(): ComponentActivity? =
-+    this as? ComponentActivity ?: (this as? ContextWrapper)?.baseContext?.componentActivity()
-+
-+private fun sessionFor(activity: ComponentActivity): Session =
-+    session?.takeIf { it.activity === activity } ?: Session(activity).also { session = it }
-+
-+/** Horizon has one map view, so only one widget can show it. */
-+private var shownBy by mutableStateOf<Any?>(null)
-+
+diff --git a/app/src/main/java/com/irvingguerra/litedash/SpeedLimit.kt b/app/src/main/java/com/irvingguerra/litedash/SpeedLimit.kt
+index 0d4ebc8a..1a9feca1 100644
+--- a/app/src/main/java/com/irvingguerra/litedash/SpeedLimit.kt
++++ b/app/src/main/java/com/irvingguerra/litedash/SpeedLimit.kt
+@@ -1,5 +1,19 @@
+ package com.irvingguerra.litedash
+ 
++import com.irvingguerra.litedash.core.ui.LocalCardLook
++import com.irvingguerra.litedash.core.ui.floatingGlass
++import com.irvingguerra.litedash.core.ui.Typography
++import com.irvingguerra.litedash.core.ui.Label
++import com.irvingguerra.litedash.core.ui.LocalColors
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.widthIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.StrokeCap
+ import android.content.Context
+ import android.media.AudioAttributes
+ import android.media.AudioFormat
+@@ -537,15 +551,47 @@ internal fun SpeedLimitSign(d: Dependencies, size: Dp, modifier: Modifier = Modi
+             val big = measurer.measure(text, TextStyle(color = ink, fontSize = (w * if (text.length > 2) 0.34f else 0.42f).toSp(), fontWeight = FontWeight.Bold))
+             drawText(big, topLeft = Offset((w - big.size.width) / 2f, h * 0.88f - big.size.height))
+         } else {
+-            val ring = w * 0.11f
+-            drawCircle(face)
+-            drawCircle(SIGN_RED, radius = w / 2f - ring / 2f, style = Stroke(ring))
+-            val big = measurer.measure(text, TextStyle(color = ink, fontSize = (w * if (text.length > 2) 0.32f else 0.4f).toSp(), fontWeight = FontWeight.Bold))
++            // The roundel as Horizon Nav draws it: dark rim, shaded red ring, domed white face and a fine shine.
++            val r = w / 2f
++            drawCircle(Color(0xFF7A0A14), r)
++            drawCircle(Brush.verticalGradient(listOf(Color(0xFFFF5A5F), Color(0xFFE0142B), Color(0xFFB30C1F))), r * 0.965f)
++            val inner = r * 0.74f
++            drawCircle(Color(0x33000000), inner + r * 0.03f)
++            val shades = if (over) listOf(Color(0xFFFFE3E3), Color(0xFFFFC2C2), Color(0xFFF3AFAF)) else listOf(Color.White, Color(0xFFF1F1F3), Color(0xFFE1E2E6))
++            drawCircle(Brush.radialGradient(shades, center = Offset(r - inner * 0.25f, r - inner * 0.35f), radius = inner * 1.5f), inner)
++            drawArc(Color.White.copy(alpha = 0.35f), 200f, 140f, false, Offset(r * 0.12f, r * 0.12f), Size(r * 1.76f, r * 1.76f), style = Stroke(r * 0.05f, cap = StrokeCap.Round))
++            val big = measurer.measure(text, TextStyle(color = Color(0xFF111111), fontSize = (w * if (text.length > 2) 0.31f else 0.39f).toSp(), fontWeight = FontWeight.Bold))
+             drawText(big, topLeft = Offset((w - big.size.width) / 2f, (w - big.size.height) / 2f))
+         }
+     }
+ }
+ 
 +/**
-+ * The whole of Horizon's screen, inside whatever space it is given. Horizon lays itself out from the screen size, so it is told
-+ * the widget's size instead, and is drawn smaller when the widget is too small for its buttons.
++ * Horizon Nav's speed pill, stacked: the limit sign on top (when known) and your speed with its unit underneath.
++ * Without a limit it is a round badge with just the speed.
 + */
 +@Composable
-+fun HorizonMap(modifier: Modifier = Modifier) {
-+    val activity = LocalContext.current.componentActivity() ?: return
-+    val me = remember { Any() }
-+    LaunchedEffect(shownBy) { if (shownBy == null) shownBy = me }
-+    DisposableEffect(Unit) { onDispose { if (shownBy === me) shownBy = null } }
-+    Box(modifier.clipToBounds()) {
-+        if (shownBy !== me) return@Box
-+        val horizon = remember(activity) { sessionFor(activity) }
-+        LaunchedEffect(horizon) {
-+            if (!horizon.hasLocation()) ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 0)
-+        }
-+        BoxWithConstraints(Modifier.fillMaxSize()) {
-+            val density = LocalDensity.current
-+            val shrink = minOf(1f, maxWidth.value / 640f, maxHeight.value / 360f).coerceAtLeast(0.55f)
-+            val width = (maxWidth.value / shrink).toInt()
-+            val height = (maxHeight.value / shrink).toInt()
-+            val screen = LocalConfiguration.current
-+            val widget = remember(screen, width, height) {
-+                Configuration(screen).apply {
-+                    screenWidthDp = width
-+                    screenHeightDp = height
-+                    smallestScreenWidthDp = minOf(width, height)
-+                    orientation = if (width >= height) Configuration.ORIENTATION_LANDSCAPE else Configuration.ORIENTATION_PORTRAIT
-+                }
-+            }
-+            CompositionLocalProvider(
-+                LocalConfiguration provides widget,
-+                LocalDensity provides Density(density.density * shrink, density.fontScale),
-+            ) { App(horizon.prefs, horizon.engine, horizon.map) }
++internal fun SpeedPill(d: Dependencies, size: Dp, modifier: Modifier = Modifier) {
++    val c = LocalColors.current
++    val miles = d.prefs.units.miles
++    val kmh = d.bus.watch(Signal.SPEED)
++    val limit = RoadLimit.kmh?.takeIf { d.prefs.speedLimit }
++    if (kmh == null && limit == null) return
++    val over = limit != null && overLimit(kmh, limit, SpeedAlert.of(d.prefs.speedAlert), miles)
++    Column(
++        modifier.floatingGlass(LocalCardLook.current, c.dark, RoundedCornerShape(50), c.surface.copy(alpha = 0.95f))
++            .widthIn(min = size + 12.dp).heightIn(min = size + 12.dp).padding(6.dp),
++        horizontalAlignment = Alignment.CenterHorizontally,
++        verticalArrangement = Arrangement.Center,
++    ) {
++        if (limit != null) SpeedLimitSign(d, size)
++        if (kmh != null) {
++            Label((if (miles) kmh / KM_PER_MILE else kmh).roundToInt().toString(), Typography.title, if (over) SIGN_RED else c.text, maxLines = 1)
++            Label(speedUnit(miles), Typography.small, c.textMuted, maxLines = 1)
 +        }
 +    }
 +}
 +
-+/** Horizon's settings page numbers. */
-+const val HORIZON_OFFLINE_MAPS = 12
-+
-+/** Horizon's own settings, full screen. [page] opens a given page, such as [HORIZON_OFFLINE_MAPS]. */
-+@Composable
-+fun HorizonSettingsDialog(page: Int?, onClose: () -> Unit) {
-+    val activity = LocalContext.current.componentActivity() ?: return
-+    val horizon = remember(activity) {
-+        sessionFor(activity).also { if (page != null) it.prefs.put("settingscat", page) }
-+    }
-+    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-+        VwTheme(dark = true) {
-+            Box(Modifier.fillMaxSize().background(LocalVw.current.bg)) { SettingsScreen(horizon.prefs, horizon.engine, onClose) }
-+        }
-+    }
-+}
-diff --git a/feature/horizon/src/main/kotlin/litedashhost/MainActivity.kt b/feature/horizon/src/main/kotlin/litedashhost/MainActivity.kt
-new file mode 100644
-index 00000000..56ce7297
---- /dev/null
-+++ b/feature/horizon/src/main/kotlin/litedashhost/MainActivity.kt
-@@ -0,0 +1,14 @@
-+package com.headunit.launcher
-+
-+import android.app.Activity
-+import android.content.Intent
-+import android.os.Bundle
-+
-+/** Stand-in for Horizon's activity: tapping its notification brings LiteDash forward. */
-+class MainActivity : Activity() {
-+    override fun onCreate(savedInstanceState: Bundle?) {
-+        super.onCreate(savedInstanceState)
-+        packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-+        finish()
-+    }
-+}
-diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
-index 8304f475..bc293a9a 100644
---- a/gradle/libs.versions.toml
-+++ b/gradle/libs.versions.toml
-@@ -2,7 +2,7 @@
- # Android y Java de todos los módulos (se leen en cada build.gradle.kts: subirlos aquí y en ningún otro lado).
- compileSdk = "37"
- targetSdk = "37"
--minSdk = "23"
-+minSdk = "26"
- jvm = "17"
- agp = "9.5.0"
- kotlin = "2.4.21"
-diff --git a/settings.gradle.kts b/settings.gradle.kts
-index 22c22dc6..b25d7ff3 100644
---- a/settings.gradle.kts
-+++ b/settings.gradle.kts
-@@ -29,6 +29,9 @@ include(":feature:navigation")
- include(":feature:map")
- include(":feature:obd")
- include(":feature:tpms")
-+include(":feature:horizon")
-+// Horizon Nav's sources are fetched at a fixed commit (see feature/horizon/fetch.sh).
-+providers.exec { commandLine("bash", "$settingsDir/feature/horizon/fetch.sh") }.result.get().assertNormalExitValue()
- include(":feature:link")
- include(":benchmark")
+ /** Dónde el letrero es el rectangular blanco («SPEED LIMIT»), con millas. */
+ private val US_SIGN_COUNTRIES = setOf("US", "PR")
  
+diff --git a/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapFrame.kt b/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapFrame.kt
+index 62a51495..ba220889 100644
+--- a/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapFrame.kt
++++ b/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapFrame.kt
+@@ -752,7 +752,6 @@ internal class MapFrame : ScreenPoint {
+             if (x < -half || y < -half || x > size.width + half || y > size.height + half) continue
+             if (within != null && !within.contains(Offset(x, y))) continue
+             translate(x - half, y - half) {
+-                drawRoundRect(Color.White, Offset(-unit, -unit), Size(w + 2 * unit, w + 2 * unit), androidx.compose.ui.geometry.CornerRadius(w * 0.2f))
+                 cameraSign(w)
+             }
+         }
+@@ -874,7 +873,7 @@ private class Segments {
+ private const val ROUTE_BACK_POINTS = 400
+ 
+ /** Lo que mide de lado un radar en el mapa (dp). */
+-private const val MARK_SIGN_DP = 22f
++private const val MARK_SIGN_DP = 26f
+ 
+ /** El pin con la punta en (0, 0): círculo de 12 dp arriba y punta abajo; [u] = 1 dp. */
+ private fun pinPath(u: Float) = Path().apply {
+diff --git a/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/RoadMarks.kt b/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/RoadMarks.kt
+index 3a733902..4efbd545 100644
+--- a/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/RoadMarks.kt
++++ b/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/RoadMarks.kt
+@@ -1,5 +1,6 @@
+ package com.irvingguerra.litedash.feature.map
+ 
++import androidx.compose.ui.graphics.Brush
+ import androidx.compose.ui.geometry.CornerRadius
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.geometry.Size
+@@ -150,11 +151,17 @@ internal object RoadMarks {
+ /** El azul de los letreros de servicio (radar, caseta), el mismo en la guía y en el mapa. */
+ val ROAD_SIGN_BLUE = Color(0xFF1F5FAD)
+ 
+-/** El letrero del radar de lado [w] con su esquina en (0, 0): cuadro azul redondeado y la cámara (cuerpo, visera y lente). */
++/** The speed camera as Horizon Nav draws it (a red disc, white ring, white camera), [w] across with its corner at (0, 0). */
+ fun DrawScope.cameraSign(w: Float) {
+-    drawRoundRect(ROAD_SIGN_BLUE, cornerRadius = CornerRadius(w * 0.16f), size = Size(w, w))
+-    drawRoundRect(Color.White, Offset(w * 0.2f, w * 0.34f), Size(w * 0.6f, w * 0.38f), CornerRadius(w * 0.06f))
+-    drawRect(Color.White, Offset(w * 0.38f, w * 0.26f), Size(w * 0.24f, w * 0.1f))
+-    drawCircle(ROAD_SIGN_BLUE, w * 0.12f, Offset(w * 0.5f, w * 0.53f))
+-    drawCircle(Color.White, w * 0.06f, Offset(w * 0.5f, w * 0.53f))
++    val u = w / 128f
++    val mid = Offset(w / 2, w / 2)
++    fun at(x: Float, y: Float) = Offset(mid.x + x * u, mid.y + y * u)
++    drawCircle(Color(0x44000000), 61f * u, at(0f, 4f))
++    drawCircle(Color(0xFF1A1A1A), 60f * u, mid)
++    drawCircle(Color.White, 57f * u, mid)
++    drawCircle(Brush.verticalGradient(listOf(Color(0xFFFF3B3B), Color(0xFFD0101E)), startY = at(0f, -46f).y, endY = at(0f, 46f).y), 46f * u, mid)
++    drawRoundRect(Color.White, at(-27f, -13f), Size(54f * u, 34f * u), CornerRadius(7f * u))
++    drawRoundRect(Color.White, at(-11f, -23f), Size(22f * u, 12f * u), CornerRadius(4f * u))
++    drawCircle(Color(0xFFD0101E), 12f * u, at(0f, 4f))
++    drawCircle(Color.White, 6.5f * u, at(0f, 4f))
+ }
