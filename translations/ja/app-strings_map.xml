@@ -219,6 +219,10 @@
     <string name="map_you_arrow">矢印</string>
     <string name="map_you_car">あなたの車</string>
     <string name="map_you_help">あなたの車を後ろから表示し、地図は進行方向に回転します。車をダウンロードしていない場合は矢印になります。</string>
+    <string name="map_car_size">車の大きさ</string>
+    <string name="map_car_small">小</string>
+    <string name="map_car_medium">中</string>
+    <string name="map_car_large">大</string>
     <string name="map_guide_zoom">ナビ中のズーム</string>
     <string name="guide_tab">ナビ</string>
     <string name="speed_limit_title">制限速度</string>
@@ -230,6 +234,8 @@
     <string name="speed_beep">超えたらビープ音</string>
     <string name="speed_beep_help">標識が赤くなったときに1回、そこからさらに%1$s速く走ると5秒ごとに鳴ります。</string>
     <string name="speed_beep_test">ビープ音を試す</string>
+    <string name="speed_beep_testing">テスト中…</string>
+    <string name="speed_beep_failed">聞こえる方法が見つかりませんでした。設定は変わっていません。レポートを送ってください。</string>
     <string name="speed_beep_path">ビープ音の出力先</string>
     <string name="speed_beep_path_help">純正ラジオで聞こえない場合は「ナビ」を試してください。</string>
     <string name="speed_beep_quiet">繰り返しのビープ音を止めるまで</string>

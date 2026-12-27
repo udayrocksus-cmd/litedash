@@ -224,6 +224,10 @@
     <string name="map_you_arrow">Flèche</string>
     <string name="map_you_car">Votre voiture</string>
     <string name="map_you_help">Votre voiture vue de derrière, et la carte tourne vers où vous allez. Sans voiture téléchargée, c\'est la flèche.</string>
+    <string name="map_car_size">Taille de votre voiture</string>
+    <string name="map_car_small">Petite</string>
+    <string name="map_car_medium">Moyenne</string>
+    <string name="map_car_large">Grande</string>
     <string name="map_guide_zoom">Zoom pendant le guidage</string>
     <string name="guide_tab">Guidage</string>
     <string name="speed_limit_title">Limitation de vitesse</string>
@@ -235,6 +239,8 @@
     <string name="speed_beep">Bip en cas de dépassement</string>
     <string name="speed_beep_help">Un bip quand le panneau devient rouge, puis un autre toutes les 5 secondes si vous roulez encore %1$s plus vite.</string>
     <string name="speed_beep_test">Tester le bip</string>
+    <string name="speed_beep_testing">Test en cours…</string>
+    <string name="speed_beep_failed">Nous n\'avons pas trouvé de façon audible. Rien n\'a changé ; envoyez-nous un rapport.</string>
     <string name="speed_beep_path">Le bip passe par</string>
     <string name="speed_beep_path_help">Si tu ne l\'entends pas avec la radio d\'origine, essaie Navigation.</string>
     <string name="speed_beep_quiet">Couper les bips répétés après</string>

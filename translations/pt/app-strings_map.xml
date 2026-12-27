@@ -224,6 +224,10 @@
     <string name="map_you_arrow">Seta</string>
     <string name="map_you_car">Seu carro</string>
     <string name="map_you_help">Seu carro visto de trás, e o mapa gira para onde você vai. Sem um carro baixado, fica a seta.</string>
+    <string name="map_car_size">Tamanho do seu carro</string>
+    <string name="map_car_small">Pequeno</string>
+    <string name="map_car_medium">Médio</string>
+    <string name="map_car_large">Grande</string>
     <string name="map_guide_zoom">Zoom ao navegar</string>
     <string name="guide_tab">Navegação</string>
     <string name="speed_limit_title">Limite de velocidade</string>
@@ -235,6 +239,8 @@
     <string name="speed_beep">Apitar ao ultrapassar</string>
     <string name="speed_beep_help">Um apito quando a placa fica vermelha e outro a cada 5 segundos se você for ainda %1$s mais rápido.</string>
     <string name="speed_beep_test">Testar o bipe</string>
+    <string name="speed_beep_testing">Testando…</string>
+    <string name="speed_beep_failed">Não encontramos um jeito que dê para ouvir. Nada mudou; envie um relatório para nós.</string>
     <string name="speed_beep_path">O bipe sai por</string>
     <string name="speed_beep_path_help">Se não ouvir com o rádio original, tente Navegação.</string>
     <string name="speed_beep_quiet">Silenciar bipes repetidos após</string>

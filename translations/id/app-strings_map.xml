@@ -219,6 +219,10 @@
     <string name="map_you_arrow">Panah</string>
     <string name="map_you_car">Mobil Anda</string>
     <string name="map_you_help">Mobil Anda terlihat dari belakang, dan peta berputar ke arah tujuan Anda. Tanpa mobil yang diunduh, panah yang dipakai.</string>
+    <string name="map_car_size">Ukuran mobil Anda</string>
+    <string name="map_car_small">Kecil</string>
+    <string name="map_car_medium">Sedang</string>
+    <string name="map_car_large">Besar</string>
     <string name="map_guide_zoom">Zoom saat navigasi</string>
     <string name="guide_tab">Navigasi</string>
     <string name="speed_limit_title">Batas kecepatan</string>
@@ -230,6 +234,8 @@
     <string name="speed_beep">Bunyi saat melebihi batas</string>
     <string name="speed_beep_help">Satu bunyi saat rambu menjadi merah, dan lagi setiap 5 detik jika kamu melaju %1$s lebih cepat lagi.</string>
     <string name="speed_beep_test">Coba bunyi bip</string>
+    <string name="speed_beep_testing">Menguji…</string>
+    <string name="speed_beep_failed">Kami tidak menemukan cara yang terdengar. Tidak ada yang diubah; kirimkan laporan kepada kami.</string>
     <string name="speed_beep_path">Bunyi bip lewat</string>
     <string name="speed_beep_path_help">Jika tidak terdengar saat radio bawaan menyala, coba Navigasi.</string>
     <string name="speed_beep_quiet">Bisukan bip berulang setelah</string>

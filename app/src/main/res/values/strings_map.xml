@@ -223,6 +223,10 @@
     <string name="map_you_arrow">Flecha</string>
     <string name="map_you_car">Tu auto</string>
     <string name="map_you_help">Tu auto visto por detrás, y el mapa gira hacia donde vas. Sin un auto bajado va la flecha.</string>
+    <string name="map_car_size">Tamaño de tu auto</string>
+    <string name="map_car_small">Chico</string>
+    <string name="map_car_medium">Mediano</string>
+    <string name="map_car_large">Grande</string>
     <string name="map_guide_zoom">Zoom al guiar</string>
     <string name="guide_tab">Guía</string>
     <string name="speed_limit_title">Límite de velocidad</string>
@@ -234,6 +238,8 @@
     <string name="speed_beep">Pitar al pasarte</string>
     <string name="speed_beep_help">Un pitido cuando el letrero se pone rojo y otro cada 5 segundos si vas todavía %1$s más rápido.</string>
     <string name="speed_beep_test">Probar el pitido</string>
+    <string name="speed_beep_testing">Probando…</string>
+    <string name="speed_beep_failed">No encontramos una forma que se oiga. Se quedó como estaba; mándanos un reporte desde Acerca de.</string>
     <string name="speed_beep_path">El pitido sale por</string>
     <string name="speed_beep_path_help">Si con la radio de fábrica no lo oyes, prueba Navegación.</string>
     <string name="speed_beep_quiet">Callar los pitidos repetidos tras</string>

@@ -221,6 +221,10 @@
     <string name="map_you_arrow">Pijl</string>
     <string name="map_you_car">Je auto</string>
     <string name="map_you_help">Je auto van achteren gezien, en de kaart draait mee waar je heen gaat. Zonder gedownloade auto zie je de pijl.</string>
+    <string name="map_car_size">Grootte van je auto</string>
+    <string name="map_car_small">Klein</string>
+    <string name="map_car_medium">Gemiddeld</string>
+    <string name="map_car_large">Groot</string>
     <string name="map_guide_zoom">Zoom tijdens navigatie</string>
     <string name="guide_tab">Navigatie</string>
     <string name="speed_limit_title">Snelheidslimiet</string>
@@ -232,6 +236,8 @@
     <string name="speed_beep">Piepen bij overschrijden</string>
     <string name="speed_beep_help">Eén piep als het bord rood wordt, en elke 5 seconden nog een als je nog %1$s harder rijdt.</string>
     <string name="speed_beep_test">Piep testen</string>
+    <string name="speed_beep_testing">Testen…</string>
+    <string name="speed_beep_failed">We vonden geen manier die te horen is. Er is niets gewijzigd; stuur ons een rapport.</string>
     <string name="speed_beep_path">De piep klinkt via</string>
     <string name="speed_beep_path_help">Hoor je hem niet boven de fabrieksradio uit, probeer dan Navigatie.</string>
     <string name="speed_beep_quiet">Herhaalde piepjes dempen na</string>

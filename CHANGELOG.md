@@ -4,6 +4,47 @@ Todos los cambios que nota quien usa LiteDash. Formato
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versiones
 [SemVer](https://semver.org/lang/es/).
 
+## [1.15.6] - 2026-12-27
+
+### Agregado
+- **Elige el tamaño de tu auto en el mapa: Chico, Mediano o Grande.** Está en Ajustes → Navegación → Aspecto del mapa, al poner «Tu auto» en lugar de la flecha. También vale mientras te guía.
+
+### Mejorado
+- **Pantallas TopWay: día y noche con las luces de tu auto, sin «Aprender luces».** Elige «Luces del auto» en «¿Cuándo es de noche?» y prende los faros una vez; mientras tanto se usa la hora del sol.
+
+## [1.15.5] - 2026-12-27
+
+### Corregido
+- **Pantallas NWD: tocar play ya no pausa la música** si tu celular ya estaba sonando por Bluetooth.
+
+## [1.15.4] - 2026-12-26
+
+### Agregado
+- **Elige cómo ver el consumo: km/L, km/gal, L/100 km o mpg**, sin importar si usas kilómetros o millas. Está en Ajustes → Inicio y apariencia → Idioma y unidades.
+- **La pantalla te avisa cuando tu celular empieza a proyectar** con LiteDash Connect: toca «Ver» y se abre en grande, aunque no tengas puesto su widget.
+- **Ya puedes quitar la página 1** si tienes más de una: la 2 toma su lugar.
+
+### Corregido
+- **La fecha y los íconos de la barra de arriba se leen de día** cuando el fondo tiene partes oscuras, como en el Diseño Grafito.
+
+## [1.15.3] - 2026-12-26
+
+### Agregado
+- **«Probar el pitido» ahora te pregunta si lo escuchas.** Si dices que no, prueba otra forma y guarda la que sirva en tu pantalla. Ayuda sobre todo con la radio de fábrica prendida en pantallas NWD.
+
+### Mejorado
+- **Tu pantalla aprende cómo suenan la radio y el Bluetooth.** Si algo no había funcionado antes, LiteDash lo vuelve a intentar en lugar de rendirse, y puede preguntarte «¿Se escucha?» para recordarlo.
+
+### Corregido
+- **Radio de fábrica en pantallas TopWay: el play ya no se queda abriendo la app de radio**, y si la app se abre una vez, la radio sigue sonando al regresar a LiteDash.
+- **Música por Bluetooth en algunas pantallas TopWay: aparecen play, pausa y siguiente** con el celular conectado, sin necesitar LiteDash Connect.
+- **Bluetooth en pantallas NWD: ya no pregunta si se escucha cuando el celular está en pausa.**
+
+## [1.15.2] - 2026-12-26
+
+### Corregido
+- **Radio de fábrica en algunas pantallas TopWay: el botón de play ya no acaba abriendo la app de radio.** La primera vez te pregunta si se escucha: con «Sí» queda guardado; con «No» abre la app como antes. Si sigue abriéndola, entra una vez a la radio de tu pantalla, regresa a LiteDash y toca play.
+
 ## [1.15.1] - 2026-12-26
 
 ### Corregido

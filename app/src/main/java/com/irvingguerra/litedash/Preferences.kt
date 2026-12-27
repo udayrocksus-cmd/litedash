@@ -87,6 +87,7 @@ internal object PrefKeys {
     const val SPEED_BEEP = "speed_beep"
     const val SPEED_BEEP_PATH = "speed_beep_path"
     const val SPEED_BEEP_QUIET = "speed_beep_quiet"
+    const val SPEED_BEEP_MARGIN = "speed_beep_margin"
     const val ALERT_STOPS = "alert_stops"
     const val ALERT_BUMPS = "alert_bumps"
     const val ALERT_CAMERAS = "alert_cameras"
@@ -120,6 +121,7 @@ internal object PrefKeys {
     const val BRIGHTNESS_ORIGINAL = "brightness_original"
     const val ENGINE_ALERTS = "engine_alerts"
     const val FUEL_SHOW = "fuel_show"
+    const val FUEL_ECONOMY = "fuel_economy"
     const val FUEL_TANK_L = "fuel_tank_l"
     const val ENGINE_LITERS = "engine_liters"
     const val TOP_CAR_DATA = "top_car_data"
@@ -712,6 +714,9 @@ class Preferences(context: Context) {
     /** Por dónde suena el pitido: nombre de [com.irvingguerra.litedash.BeepPath]; null = de fábrica (como música). */
     var speedBeepPath by string(PrefKeys.SPEED_BEEP_PATH)
 
+    /** Con la radio de una NWD sonando, cuántos ms esperar para repetir el pitido (se aprende en «Probar el pitido»). */
+    var speedBeepMargin by int(PrefKeys.SPEED_BEEP_MARGIN, 0)
+
     /** Tras cuánto tiempo seguido pasado deja de pitar: nombre de [com.irvingguerra.litedash.BeepQuiet]; null = nunca. */
     var speedBeepQuiet by string(PrefKeys.SPEED_BEEP_QUIET)
 
@@ -910,6 +915,9 @@ class Preferences(context: Context) {
     /** Temperatura: automático (según idioma y región), °C o °F. */
     var tempUnits by mapped(PrefKeys.TEMP_UNITS, TempUnits::fromStored) { it.stored }
 
+    /** Cómo se dice el consumo: automático (según la velocidad), km/l, km/gal, l/100 km o mpg. */
+    var fuelEconomy by mapped(PrefKeys.FUEL_ECONOMY, FuelEconomy::fromStored) { it.stored }
+
     /** La gasolina en % (de fábrica) o en volumen con [fuelTankL] (Taller → Adaptador). */
     var fuelShow by mapped(PrefKeys.FUEL_SHOW, FuelShow::fromStored) { it.stored }
 
@@ -940,7 +948,7 @@ class Preferences(context: Context) {
 
     /** Las unidades que se ven ahora (estado de Compose: cambia al elegir otras, cambiar el idioma o el tanque). */
     val units: UnitChoice
-        get() = resolveUnits(speedUnits, tempUnits, imperialUnits(language)).copy(fuelTankL = fuelTankFor(fuelShow, fuelTankL))
+        get() = resolveUnits(speedUnits, tempUnits, imperialUnits(language)).copy(fuelTankL = fuelTankFor(fuelShow, fuelTankL), economy = fuelEconomy)
 
     /** Con el OBD conectado: avisar de motor caliente o batería que no carga. */
     var engineAlerts by bool(PrefKeys.ENGINE_ALERTS, true)

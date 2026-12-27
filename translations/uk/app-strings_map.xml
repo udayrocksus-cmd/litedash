@@ -225,6 +225,10 @@
     <string name="map_you_arrow">Стрілка</string>
     <string name="map_you_car">Ваше авто</string>
     <string name="map_you_help">Ваше авто позаду, а карта повертається за напрямком руху. Якщо авто не завантажено, використовується стрілка.</string>
+    <string name="map_car_size">Розмір вашого авто</string>
+    <string name="map_car_small">Малий</string>
+    <string name="map_car_medium">Середній</string>
+    <string name="map_car_large">Великий</string>
     <string name="map_guide_zoom">Масштаб під час ведення</string>
     <string name="guide_tab">Навігація</string>
     <string name="speed_limit_title">Обмеження швидкості</string>
@@ -236,6 +240,8 @@
     <string name="speed_beep">Сигнал при перевищенні</string>
     <string name="speed_beep_help">Один сигнал, коли знак стане червоним, і ще кожні 5 секунд, якщо їдете ще на %1$s швидше.</string>
     <string name="speed_beep_test">Перевірити сигнал</string>
+    <string name="speed_beep_testing">Перевірка…</string>
+    <string name="speed_beep_failed">Не знайшли способу, за якого сигнал чути. Нічого не змінено; надішліть нам звіт.</string>
     <string name="speed_beep_path">Сигнал звучить через</string>
     <string name="speed_beep_path_help">Якщо його не чути поверх штатного радіо, виберіть «Навігація».</string>
     <string name="speed_beep_quiet">Вимкнути повторні сигнали через</string>

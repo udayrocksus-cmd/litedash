@@ -219,6 +219,10 @@
     <string name="map_you_arrow">Mũi tên</string>
     <string name="map_you_car">Xe của bạn</string>
     <string name="map_you_help">Xe của bạn nhìn từ phía sau, và bản đồ xoay theo hướng bạn đi. Nếu chưa tải xe nào thì dùng mũi tên.</string>
+    <string name="map_car_size">Kích thước xe của bạn</string>
+    <string name="map_car_small">Nhỏ</string>
+    <string name="map_car_medium">Vừa</string>
+    <string name="map_car_large">Lớn</string>
     <string name="map_guide_zoom">Thu phóng khi dẫn đường</string>
     <string name="guide_tab">Dẫn đường</string>
     <string name="speed_limit_title">Giới hạn tốc độ</string>
@@ -230,6 +234,8 @@
     <string name="speed_beep">Kêu bíp khi vượt</string>
     <string name="speed_beep_help">Một tiếng bíp khi biển báo chuyển đỏ, và thêm mỗi 5 giây nếu bạn chạy nhanh thêm %1$s nữa.</string>
     <string name="speed_beep_test">Thử tiếng bíp</string>
+    <string name="speed_beep_testing">Đang thử…</string>
+    <string name="speed_beep_failed">Chưa tìm được cách nào nghe được. Không có gì thay đổi; hãy gửi báo cáo cho chúng tôi.</string>
     <string name="speed_beep_path">Tiếng bíp phát qua</string>
     <string name="speed_beep_path_help">Nếu không nghe thấy khi bật radio zin, hãy thử Dẫn đường.</string>
     <string name="speed_beep_quiet">Tắt tiếng bíp lặp lại sau</string>

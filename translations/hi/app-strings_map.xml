@@ -221,6 +221,10 @@
     <string name="map_you_arrow">तीर</string>
     <string name="map_you_car">आपकी कार</string>
     <string name="map_you_help">आपकी कार पीछे से दिखती है, और मैप आपकी दिशा की ओर घूमता है। कोई कार डाउनलोड न हो तो तीर दिखता है।</string>
+    <string name="map_car_size">आपकी कार का आकार</string>
+    <string name="map_car_small">छोटा</string>
+    <string name="map_car_medium">मध्यम</string>
+    <string name="map_car_large">बड़ा</string>
     <string name="map_guide_zoom">नेविगेशन के समय ज़ूम</string>
     <string name="guide_tab">नेविगेशन</string>
     <string name="speed_limit_title">गति सीमा</string>
@@ -232,6 +236,8 @@
     <string name="speed_beep">सीमा पार करने पर बीप</string>
     <string name="speed_beep_help">साइन लाल होने पर एक बीप, और अगर आप उससे भी %1$s ज़्यादा तेज़ चलें तो हर 5 सेकंड में एक और।</string>
     <string name="speed_beep_test">बीप जाँचें</string>
+    <string name="speed_beep_testing">जाँच हो रही है…</string>
+    <string name="speed_beep_failed">ऐसा कोई तरीका नहीं मिला जो सुनाई दे। कुछ नहीं बदला; हमें रिपोर्ट भेजें।</string>
     <string name="speed_beep_path">बीप इससे बजे</string>
     <string name="speed_beep_path_help">अगर फ़ैक्टरी रेडियो के साथ सुनाई न दे, तो नेविगेशन आज़माएँ।</string>
     <string name="speed_beep_quiet">दोहराई जाने वाली बीप इसके बाद बंद करें</string>

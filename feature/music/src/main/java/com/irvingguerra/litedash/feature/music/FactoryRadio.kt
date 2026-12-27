@@ -32,6 +32,21 @@ internal interface FactoryRadio {
     val audioAt: Long
     /** Un play solo se puede confirmar por el audio de Android (la radio no dice si tiene el audio). */
     val confirmsByAudio: Boolean get() = false
+    /** Dice que tiene el audio, pero no está comprobado que así suene: se le pregunta a la persona una vez. */
+    val unsure: Boolean get() = false
+    /** Cuándo dijo la pantalla que el audio lo tiene otro (0 = no lo ha dicho): entonces, que Android suene no prueba que sea la radio. */
+    val deniedAt: Long get() = 0
+
+    /** Las formas de darle play sin abrir su app, en orden; [hint] = la que les sirvió a pantallas iguales (catálogo). */
+    fun recipes(hint: String?): List<String> = listOf(Recipes.PROFILE)
+    /** Se va a dar play con [recipe] (una de [recipes]). */
+    fun use(recipe: String) = Unit
+    /** LiteDash abrió la app de la radio: durante [ms] se aprende de lo que ella pide. */
+    fun learnFor(ms: Long) = Unit
+    /** Sonó con la última receta de [use]: se recuerda para la próxima vez que se arme el perfil. */
+    fun confirmed() = Unit
+    /** Aprendió algo nuevo desde la última vez: lo que se guardó sin saberlo ya no vale. Lo dice una vez. */
+    fun takeLearned(): Boolean = false
 
     /** Se conecta; false si la pantalla no lo deja. */
     fun open(): Boolean
@@ -46,6 +61,8 @@ internal interface FactoryRadio {
     fun releaseAudio()
     /** Se dio play abriendo su app: suena hasta que la radio diga otra cosa. */
     fun started()
+    /** LiteDash la abrió y ya regresó: como [started], y si su app suelta la radio al irse, se vuelve a pedir. */
+    fun returned() = started()
 }
 
 /**

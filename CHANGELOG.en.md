@@ -3,6 +3,47 @@
 What people using LiteDash notice, in English. The full history (in Spanish) is in [CHANGELOG.md](CHANGELOG.md).
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions [SemVer](https://semver.org/).
 
+## [1.15.6] - 2026-12-27
+
+### Added
+- **Choose the size of your car on the map: Small, Medium or Large.** It is in Settings → Navigation → Map look, when "Your car" replaces the arrow. It also applies while guiding.
+
+### Improved
+- **TopWay units: day and night follow your car's lights, without "Learn headlights".** Choose "Car headlights" under "When is it night?" and turn the headlights on once; until then, the sun's schedule is used.
+
+## [1.15.5] - 2026-12-27
+
+### Fixed
+- **NWD units: tapping play no longer pauses the music** when your phone was already playing over Bluetooth.
+
+## [1.15.4] - 2026-12-26
+
+### Added
+- **Choose how fuel economy is shown: km/L, km/gal, L/100 km or mpg**, whether you use kilometers or miles. It is in Settings → Home & look → Language & units.
+- **Your unit tells you when your phone starts sharing its screen** with LiteDash Connect: tap "View" and it opens large, even without its widget on your home.
+- **You can now remove page 1** if you have more than one: page 2 takes its place.
+
+### Fixed
+- **The date and icons in the top bar are readable in light mode** when the wallpaper has dark areas, as in the Graphite Design.
+
+## [1.15.3] - 2026-12-26
+
+### Added
+- **"Test the beep" now asks whether you can hear it.** If you say no, it tries another way and remembers the one that works on your unit. It helps most with the built-in radio playing on NWD units.
+
+### Improved
+- **Your unit learns how the radio and Bluetooth play sound.** If something did not work before, LiteDash tries again instead of giving up, and it may ask "Can you hear it?" to remember it.
+
+### Fixed
+- **Built-in radio on TopWay units: play no longer keeps opening the radio app**, and if the app does open once, the radio keeps playing when you return to LiteDash.
+- **Bluetooth music on some TopWay units: play, pause and next now show up** with the phone connected, no LiteDash Connect needed.
+- **Bluetooth on NWD units: it no longer asks whether you can hear it while the phone is paused.**
+
+## [1.15.2] - 2026-12-26
+
+### Fixed
+- **Built-in radio on some TopWay units: the play button no longer ends up opening the radio app.** The first time, it asks whether you can hear it: "Yes" is remembered; "No" opens the app as before. If it still opens it, go into your unit's radio once, return to LiteDash and tap play.
+
 ## [1.15.1] - 2026-12-26
 
 ### Fixed

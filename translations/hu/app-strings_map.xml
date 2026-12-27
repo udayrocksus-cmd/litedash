@@ -221,6 +221,10 @@
     <string name="map_you_arrow">Nyíl</string>
     <string name="map_you_car">Az autód</string>
     <string name="map_you_help">Az autód hátulról, és a térkép a haladási irányba fordul. Letöltött autó nélkül a nyíl látszik.</string>
+    <string name="map_car_size">Az autód mérete</string>
+    <string name="map_car_small">Kicsi</string>
+    <string name="map_car_medium">Közepes</string>
+    <string name="map_car_large">Nagy</string>
     <string name="map_guide_zoom">Nagyítás navigáláskor</string>
     <string name="guide_tab">Navigáció</string>
     <string name="speed_limit_title">Sebességkorlát</string>
@@ -232,6 +236,8 @@
     <string name="speed_beep">Sípolás túllépéskor</string>
     <string name="speed_beep_help">Egy sípszó, amikor a tábla pirosra vált, és 5 másodpercenként újabb, ha még %1$s-val gyorsabban mész.</string>
     <string name="speed_beep_test">Hangjelzés kipróbálása</string>
+    <string name="speed_beep_testing">Kipróbálás…</string>
+    <string name="speed_beep_failed">Nem találtunk hallható módot. Semmi sem változott; küldj nekünk jelentést.</string>
     <string name="speed_beep_path">A sípszó ezen szól</string>
     <string name="speed_beep_path_help">Ha a gyári rádió mellett nem hallod, próbáld a Navigációt.</string>
     <string name="speed_beep_quiet">Ismételt sípszó elnémítása ennyi után</string>
