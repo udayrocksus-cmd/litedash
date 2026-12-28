@@ -60,7 +60,7 @@ class LiteDashApp : Application() {
             wirePhoneWall(link, this) { dependencies }
             wirePhoneNavigation(link, this) { dependencies }
             link.accountPass = BuildConfig.PASS_KEY.isNotEmpty()
-            link.onAccountPass = { pass -> phoneScope.launch { d.pro.accept(pass) } }
+            link.onAccountPass = { pass, account -> phoneScope.launch { d.pro.accept(pass, account) } }
             // Si ya hay una ventana a la vista (lo normal: lo crea onResume), el enlace lo sabe desde el principio.
             if (MainActivity.anyVisible) link.visible(true)
         }
@@ -140,7 +140,10 @@ class LiteDashApp : Application() {
         // Primero: guarda el último cierre por error para el reporte.
         AppHealth.install(this)
         // Un respaldo que se pidió restaurar se pone aquí, antes de que nadie lea un ajuste.
-        if (Backup.applyPending(this)) {
+        val restored = Backup.applyPending(this)
+        // Puesto o deshecho, el idioma guardado pudo cambiar.
+        Language.forget()
+        if (restored) {
             // Duró abierta con el respaldo puesto: se da por bueno (si se cierra antes, el siguiente arranque lo deshace).
             Handler(Looper.getMainLooper()).postDelayed({ thread(name = "backup-settled") { Backup.settled(this) } }, Backup.SETTLE_MS)
         }

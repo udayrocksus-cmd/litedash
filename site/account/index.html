@@ -54,13 +54,17 @@
         <div class="cuenta-compra" id="offer" hidden>
           <h2 id="offer-title"></h2>
           <p><strong>Qué incluye:</strong> Luces encendidas y luz bajo el auto (underglow) en tu auto 3D.</p>
-          <p>Pago único, sin suscripción. Cada Pro vale en una pantalla a la vez y puedes pasarlo a otra. Pagas en la página de Mercado Pago, que recibe tu correo.</p>
+          <p>Pago único, sin suscripción. Cada Pro vale en un auto a la vez y puedes pasarlo a otro. Pagas en la página de Mercado Pago, que recibe tu correo.</p>
           <p id="offer-lights" hidden></p>
           <button type="button" class="boton principal" id="buy"></button>
         </div>
         <form class="cuenta-codigo" id="code-form" novalidate>
           <label>¿Tienes un código promocional? <input type="text" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64"></label>
           <button type="submit" class="boton principal">Canjear</button>
+          <div class="cuenta-verificar" id="verify" hidden>
+            <p>Para canjear un código, primero confirma tu correo.</p>
+            <button type="button" class="boton secundario" id="send-verification">Mandarme el correo</button>
+          </div>
         </form>
         <button type="button" class="boton secundario" data-sign-out>Salir</button>
       </div>

@@ -177,8 +177,11 @@ class PhoneLink(context: Context, private val screen: () -> ScreenInfo) {
     /** Esta pantalla sabe comprobar el pase de la cuenta (lo pone la app; sale en los `caps`). */
     @Volatile var accountPass = false
 
-    /** El pase de la cuenta del celular (`pro`, §5o; se revisa con [AccountPass]); "" = esa cuenta no le da uno. En el hilo principal. */
-    var onAccountPass: ((String) -> Unit)? = null
+    /**
+     * El pase de la cuenta del celular (`pro`, §5o; se revisa con [AccountPass]); "" = esa cuenta no le da uno. El segundo es
+     * la marca de la cuenta (`acct`; "" si el celular no la manda). En el hilo principal.
+     */
+    var onAccountPass: ((String, String) -> Unit)? = null
 
     /** El celular compartió un lugar (`place`, §5l), ya revisado; en el hilo principal. */
     var onPlace: ((PhonePlace) -> Unit)? = null
@@ -195,6 +198,10 @@ class PhoneLink(context: Context, private val screen: () -> ScreenInfo) {
      * proyecta o no hay conexión. Para verla: [watchProjection] y [PhoneMirror].
      */
     var projection by mutableStateOf<PhoneProjection?>(null)
+        private set
+
+    /** Cuántas veces ha empezado a proyectar (un cambio de tamaño no cuenta): distingue una proyección de la siguiente. */
+    var projectionCount = 0
         private set
 
     /** El celular conectado sabe proyectar su pantalla (declaró `project`, LiteDash Connect 1.2.0+). */
@@ -1283,9 +1290,9 @@ class PhoneLink(context: Context, private val screen: () -> ScreenInfo) {
                             main.post { if (attempt === this) onSetWall?.invoke(id, bytes, sha, page) }
                         }
                     }
-                    "pro" -> {
-                        val pass = message.optString("pass")
-                        if (pass.length <= AccountPass.MAX) main.post { if (attempt === this) onAccountPass?.invoke(pass) }
+                    "pro" -> AccountPass.of(message)?.let { pass ->
+                        val account = message.optString("acct").takeIf(AccountPass.ACCOUNT::matches).orEmpty()
+                        main.post { if (attempt === this) onAccountPass?.invoke(pass, account) }
                     }
                     "place" -> PhonePlace.parse(message)?.let { place -> main.post { if (attempt === this) onPlace?.invoke(place) } }
                     "turn" -> {
@@ -1294,7 +1301,12 @@ class PhoneLink(context: Context, private val screen: () -> ScreenInfo) {
                     }
                     "proj" -> {
                         val next = PhoneProjection.parse(message)
-                        main.post { if (attempt === this) projection = next }
+                        main.post {
+                            if (attempt === this) {
+                                if (next != null && projection == null) projectionCount++
+                                projection = next
+                            }
+                        }
                     }
                     "history" -> {
                         val since = message.optLong("since").coerceAtLeast(0)
@@ -1425,7 +1437,7 @@ class PhoneLink(context: Context, private val screen: () -> ScreenInfo) {
         /** Solo si esta APK trae con qué comprobar el pase de la cuenta (§5o). */
         private const val CAP_PRO = "pro"
         private val PACKAGE_HALF = Regex("[0-9a-f]{64}")
-        /** Lo que entiende esta pantalla (§5, §5b, §5e–§5m). */
+        /** Lo que entiende esta pantalla (§5, §5b, §5e–§5n); lo que depende de esta APK se agrega en [caps]. */
         private val SCREEN_CAPS = listOf(CAP_MUSIC, "carEdit", "carPkg", CAP_STATE, "report", "history", CAP_LOOK, KIND_WALL, "place", "turn", CAP_PROJECT)
         /** El id de un reporte del celular: 32 hex. */
         private val REPORT_ID = Regex("[0-9a-f]{32}")

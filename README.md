@@ -3,6 +3,7 @@
 <br><br>
 <a href="https://play.google.com/store/apps/details?id=com.irvingguerra.litedash"><img src="https://img.shields.io/badge/GET_IT_ON-Google_Play-FFB224?style=for-the-badge&labelColor=16181d&logo=googleplay&logoColor=white" height="44" alt="Google Play"></a>&nbsp;
 <a href="https://github.com/IrvingGuerra/litedash/releases/latest/download/litedash.apk"><img src="https://img.shields.io/badge/DOWNLOAD-APK-FFB224?style=for-the-badge&labelColor=16181d&logo=android&logoColor=white" height="44" alt="APK"></a>&nbsp;
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.irvingguerra.litedash%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FIrvingGuerra%2Flitedash%22%2C%22author%22%3A%22IrvingGuerra%22%2C%22name%22%3A%22LiteDash%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Elitedash%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D"><img src="https://img.shields.io/badge/GET_IT_ON-Obtainium-2a2d36?style=for-the-badge&labelColor=16181d&logo=android&logoColor=white" height="44" alt="Obtainium"></a>&nbsp;
 <a href="https://litedash.dev/en/"><img src="https://img.shields.io/badge/WEBSITE-litedash.dev-2a2d36?style=for-the-badge&labelColor=16181d&logo=googlechrome&logoColor=white" height="44" alt="litedash.dev"></a>
 <br><br>
 <a href="https://github.com/IrvingGuerra/litedash/releases/latest"><img src="https://img.shields.io/github/v/release/IrvingGuerra/litedash?color=FFB224&labelColor=16181d&label=version" alt=""></a>
@@ -14,7 +15,7 @@
 <b>English</b> · <a href="README.es.md">Español</a> &nbsp;|&nbsp; <b><a href="https://litedash.dev/en/">litedash.dev</a></b>
 </div>
 
-**LiteDash** is a **free, ad-free, open-source** home screen (launcher) for Android car and motorcycle head units, tablets and phones. It installs like any other app, **no flashing and no root**: if you don’t like it, uninstall it and everything is as it was. In **2.7 MB** it packs twelve one-tap Designs, your car in 3D, offline turn-by-turn navigation, an OBD2 scanner, tire pressure and your unit’s own FM radio. Everything is optional and off by default, so it stays fast even on 1 GB units.
+**LiteDash** is a **free, ad-free, open-source** home screen (launcher) for Android car and motorcycle head units, tablets and phones. It installs like any other app, **no flashing and no root**: if you don’t like it, uninstall it and everything is as it was. In **2.8 MB** it packs twelve one-tap Designs, your car in 3D, offline turn-by-turn navigation, an OBD2 scanner, tire pressure and your unit’s own FM radio. Everything is optional and off by default, so it stays fast even on 1 GB units.
 
 <table>
 <tr><td width="50%" align="center"><img src="site/img/beforeafter/factory.webp" alt="Factory menu"><br><sub><b>Before:</b> the factory menu</sub></td><td width="50%" align="center"><img src="site/img/designs/boardwalk-en.webp" alt="LiteDash with the Boardwalk Design"><br><sub><b>After:</b> LiteDash with Boardwalk, one of twelve free Designs</sub></td></tr>
@@ -115,7 +116,7 @@ No. Internet is used only for what you ask for: maps, online routes, weather, ca
 </details>
 
 <details><summary><b>Will it slow down my unit?</b></summary>
-It is built for modest units: 2.7 MB, and every module is off until you turn it on. What is off uses no memory, battery or permissions.
+It is built for modest units: 2.8 MB, and every module is off until you turn it on. What is off uses no memory, battery or permissions.
 </details>
 
 <details><summary><b>I built it from source and some cars are missing</b></summary>

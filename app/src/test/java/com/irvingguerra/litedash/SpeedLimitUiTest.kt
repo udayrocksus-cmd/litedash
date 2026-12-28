@@ -243,6 +243,17 @@ class SpeedLimitUiTest {
         assertTrue(stuck.describe(0).contains("no soltó la radio en 1500 ms; segundo pitido=no; radio devuelta=no"))
     }
 
+    /** #134: un «segundo pitido=sí» que no se oyó se explica con la fuente de antes y de después, o con que no hubo tono. */
+    @Test
+    fun issue134_theReportSaysTheSourceAroundTheSecondBeepAndAMissingTone() {
+        val t = BeepTrace(BeepPath.MUSIC, 0).apply {
+            nwd = true; before = 4; afterTone = 4; afterWait = 0; leftMs = 300; second = true; beforeSecond = 0; afterSecond = 4
+        }
+        assertTrue(t.describe(0).contains("segundo pitido=sí, fuente antes=0 y al acabar=4; radio devuelta=no"))
+        val mute = BeepTrace(BeepPath.NAVIGATION, 0).apply { noTone = true }
+        assertEquals("Pitido: último hace 1 s, como navegación; la pantalla no dio el tono", mute.describe(1_000))
+    }
+
     // #134 (43BF29, 78E675, C82622, 484385): se prueba primero lo de ahora, luego más espera y al final el otro camino.
     @Test
     fun issue134_waysAreTriedFromTheCurrentOne() {
@@ -263,5 +274,13 @@ class SpeedLimitUiTest {
     fun issue134_theReportSaysTheLearnedWait() {
         val t = BeepTrace(BeepPath.MUSIC, 0, marginMs = 600).apply { nwd = true; before = 4; afterTone = 0; afterWait = 0; leftMs = 0; second = true }
         assertTrue(t.describe(1_000).contains("segundo pitido=sí (espera aprendida: 600 ms)"))
+    }
+
+    @Test
+    fun audit07A2_noBeepWithoutARecentFix() {
+        assertFalse("sin ningún punto", recentFix(0L, 5_000))
+        assertTrue(recentFix(100_000, 100_000))
+        assertTrue(recentFix(100_000, 115_000))
+        assertFalse(recentFix(100_000, 115_001))
     }
 }

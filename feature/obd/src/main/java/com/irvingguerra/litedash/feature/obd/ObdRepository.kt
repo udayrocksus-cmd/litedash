@@ -677,7 +677,7 @@ class ObdRepository(private val context: Context, private val bus: VehicleBus) {
 
     private suspend fun readReport(): EngineReport? = withElm("reporte") { e ->
         EngineReport(
-            readiness = e.pid(0x01)?.let(::parseReadiness),
+            readiness = e.readiness(),
             stored = e.troubleCodes("03"),
             pending = e.troubleCodes("07"),
             // Lo que no todos los autos contestan: si no, se sigue sin eso.
@@ -941,7 +941,7 @@ class ObdRepository(private val context: Context, private val bus: VehicleBus) {
                     for ((signal, value) in values) bus.publish(signal, value, Source.OBD)
                     if (carSilent != quiet) carSilent = quiet
                 }
-                delay(ObdTiming.POLL_GAP_MS)
+                delay(pollGap(pids.any { it.fast }, SystemClock.elapsedRealtime() - (lastSlow ?: now)))
             }
         }
     }

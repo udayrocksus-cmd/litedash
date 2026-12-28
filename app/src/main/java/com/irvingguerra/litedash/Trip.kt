@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
@@ -59,6 +60,8 @@ import com.irvingguerra.litedash.core.ui.fitFont
 import com.irvingguerra.litedash.core.vehicle.Signal
 import com.irvingguerra.litedash.core.vehicle.Source
 import com.irvingguerra.litedash.core.vehicle.VehicleBus
+import com.irvingguerra.litedash.core.vehicle.watch
+import com.irvingguerra.litedash.feature.obd.ObdState
 import kotlinx.coroutines.delay
 
 /** Un punto del GPS de hace menos que esto manda sobre la red. */
@@ -337,7 +340,8 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
 
     /** De dónde llegó el último punto que se usó (gps, network, fused…) y su reloj de arranque (0 = ninguno). */
     private var lastFixProvider: String? = null
-    private var lastFixAt = 0L
+    internal var lastFixAt = 0L
+        private set
     /** Reloj de arranque del último punto que no es de GPS (red, fused) que se aceptó. */
     private var lastOtherAt = 0L
 
@@ -439,6 +443,16 @@ fun KeepTripRunning(trip: TripRepository) {
     }
 }
 
+/**
+ * La velocidad al día en el bus mientras esto exista, sin enseñarla: del escáner si está conectado y, si no, del GPS (solo
+ * con su permiso ya dado; no pide nada ni conecta el escáner). Para saber si el auto va en marcha.
+ */
+@Composable
+internal fun KeepSpeed(d: Dependencies) {
+    if (d.obdIfCreated()?.state != ObdState.ON && d.trip.precise) KeepTripRunning(d.trip)
+    d.bus.watch(Signal.SPEED)
+}
+
 /** Cuál de los ocho puntos cardinales ([R.array.compass_points], desde el norte) es el rumbo [bearing] en grados. */
 internal fun compassIndex(bearing: Float): Int = (((bearing % 360f + 360f) % 360f + 22.5f) / 45f).toInt() % 8
 
@@ -500,7 +514,7 @@ fun rememberTripStats(trip: TripRepository, miles: Boolean): TripStats {
  * distancia en grande, el tiempo, la velocidad promedio y el rumbo. Sin permiso, el botón para activarla.
  */
 @Composable
-fun TripTile(d: Dependencies, time: Boolean = true, average: Boolean = true, heading: Boolean = true) {
+fun TripTile(d: Dependencies, time: Boolean = true, average: Boolean = true, heading: Boolean = true, service: Boolean = true) {
     val c = LocalColors.current
     val trip = d.trip
     val miles = d.prefs.units.miles
@@ -512,6 +526,7 @@ fun TripTile(d: Dependencies, time: Boolean = true, average: Boolean = true, hea
     val shownTime = stats.time.takeIf { time }
     val shownAverage = stats.average?.takeIf { average }
     val shownHeading = stats.heading?.takeIf { heading }
+    val shownService = if (service) rememberServiceLeft(d) else null
     val locale = currentLocale()
     Card(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(TilePadding)) {
@@ -528,6 +543,10 @@ fun TripTile(d: Dependencies, time: Boolean = true, average: Boolean = true, hea
                         val line = if (shownTime != null && shownHeading != null) stringResource(R.string.two_parts, shownTime, shownHeading) else shownTime ?: shownHeading ?: ""
                         if (line.isNotEmpty()) Label(line, Typography.body, maxLines = 1)
                         if (shownAverage != null) Label(shownAverage, Typography.small, c.textMuted, maxLines = 1)
+                        if (shownService != null) Label(
+                            if (shownService.due) stringResource(R.string.service_distance_due) else stringResource(R.string.engine_service_left, shownService.distance),
+                            Typography.small, if (shownService.due) c.danger else c.textMuted, maxLines = 1,
+                        )
                     }
                 }
             } else {
@@ -542,10 +561,11 @@ fun TripTile(d: Dependencies, time: Boolean = true, average: Boolean = true, hea
                     BigValue(stats.distance, stats.unit, distanceSize.toInt())
                     // Tiempo y promedio bajo una línea fina, cada uno con su nombre arriba.
                     val stat = listOfNotNull(shownTime?.let { R.string.trip_time to it }, shownAverage?.let { R.string.trip_average to it })
-                    if (stat.isNotEmpty() || width > 340.dp) Column {
+                    if (stat.isNotEmpty() || shownService != null || width > 340.dp) Column {
                         Divider()
                         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(if (width > 340.dp) 28.dp else 16.dp)) {
                             for ((name, value) in stat) TripStat(stringResource(name), value)
+                            if (shownService != null) TripStat(stringResource(R.string.reminder_service), shownService.distance, if (shownService.due) c.danger else c.text)
                             Spacer(Modifier.weight(1f))
                             if (width > 340.dp) ResetTripButton(trip)
                         }
@@ -640,10 +660,10 @@ private fun BigValue(value: String, unit: String, size: Int) {
 
 /** Un dato del viaje: su nombre en chico arriba y el valor. */
 @Composable
-private fun TripStat(name: String, value: String) {
+private fun TripStat(name: String, value: String, color: Color = LocalColors.current.text) {
     Column {
         Label(name, Typography.small, LocalColors.current.textMuted, maxLines = 1)
-        Label(value, Typography.subtitle, maxLines = 1)
+        Label(value, Typography.subtitle, color, maxLines = 1)
     }
 }
 

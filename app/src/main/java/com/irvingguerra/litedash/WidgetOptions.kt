@@ -53,6 +53,9 @@ object WidgetFlags {
     const val TIME = "time"
     const val AVERAGE = "average"
     const val HEADING = "heading"
+
+    /** Viaje: cuánto falta para el servicio por kilometraje (D#143); solo sale con ese recordatorio prendido. */
+    const val SERVICE = "service"
     const val CAR = "car"
     const val ART = "art"
     const val SKIP = "skip"
@@ -90,6 +93,9 @@ object WidgetFlags {
 
     /** Si el auto [data] se ve desde arriba ([VIEW]). */
     fun carFromAbove(data: String) = value(data, VIEW) == VIEW_TOP
+
+    /** Si un widget [type] con [data] tiene dónde llevar la presión de las llantas: el auto visto desde arriba no. */
+    fun carriesTires(type: String, data: String) = !(type == TileTypes.CAR && carFromAbove(data))
 
     /** Los faros prendidos, con su haz de luz, en la vista desde arriba ("lights=on"). De fábrica apagados. */
     const val LIGHTS = "lights"
@@ -243,6 +249,8 @@ private fun WidgetOptionRows(d: Dependencies, tile: Tile, apps: List<App>, onPic
             FlagRow(d, tile, WidgetFlags.TIME, R.string.trip_time)
             FlagRow(d, tile, WidgetFlags.AVERAGE, R.string.trip_average)
             FlagRow(d, tile, WidgetFlags.HEADING, R.string.trip_heading)
+            // Sin el recordatorio por kilometraje no hay nada que mostrar: el renglón no sale.
+            if (d.prefs.serviceKm > 0) FlagRow(d, tile, WidgetFlags.SERVICE, R.string.reminder_service)
             PreciseLocationNote(d.trip)
             ResetTripButton(d.trip)
         }
