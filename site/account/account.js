@@ -1,0 +1,255 @@
+// Tu cuenta en la web: plan, compra de Pro, autos vinculados y códigos promocionales. Lo usan /account/ (es) y /en/account/ (en).
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import { $, attempt, auth, lang, say, show } from "/js/account.js";
+
+const SERVER = "https://litedash-server.fly.dev";
+// El servidor duerme si nadie lo usa: despertar le toma unos segundos.
+const TIMEOUT_MS = 20000;
+
+const TEXT = {
+  es: {
+    free: "LiteDash gratis",
+    pro: (count, date) => `LiteDash Pro${count > 1 ? ` · ${count} autos` : ""} · desde el ${date}`,
+    offer: (count, price) => `${count ? "Pro para otro auto" : "LiteDash Pro"} · ${price}`,
+    buy: (count) => (count ? "Comprar otro con Mercado Pago" : "Comprar con Mercado Pago"),
+    noLights: (cars) => `Ninguno de tus autos tiene todavía luces Pro. Hoy las tienen: ${cars}. Puedes comprar de todos modos.`,
+    lights: (cars) => `Hoy las luces Pro están en: ${cars}.`,
+    noScreens: "Todavía no has vinculado ninguna pantalla. Hazlo desde LiteDash Connect.",
+    noCar: "Tu auto",
+    screen: (model) => `Pantalla ${model}`,
+    linked: (date) => `Vinculada desde el ${date}`,
+    failed: "No pudimos leer tu cuenta. Revisa tu internet e inténtalo de nuevo.",
+    relogin: "Tu sesión terminó. Vuelve a entrar.",
+    noCode: "Escribe tu código.",
+    ok: "¡Listo! Ya tienes LiteDash Pro.",
+    invalid: "Ese código no existe. Revisa que esté bien escrito.",
+    ended: "Ese código ya venció o se acabaron sus usos.",
+    used: "Esta cuenta ya había usado ese código.",
+    tooMany: "Demasiados intentos. Prueba otra vez en una hora.",
+    notSent: "No pudimos canjearlo. Revisa tu internet e inténtalo de nuevo.",
+    bought: "¡Gracias! Ya tienes LiteDash Pro.",
+    alreadyPro: "Esta cuenta ya tiene LiteDash Pro.",
+    pending: "Tu pago está en proceso. Pro se activa solo en cuanto se acredite.",
+    unpaid: "El pago no se completó.",
+    noPayment: "No encontramos ese pago en esta cuenta. Si ya pagaste, entra con la cuenta con la que lo hiciste.",
+    notConfirmed: "No pudimos confirmar tu pago todavía. Si ya pagaste, Pro se activa solo; vuelve a entrar en unos minutos.",
+    noCheckout: "No pudimos abrir Mercado Pago. Inténtalo de nuevo en un momento.",
+  },
+  en: {
+    free: "LiteDash free",
+    pro: (count, date) => `LiteDash Pro${count > 1 ? ` · ${count} cars` : ""} · since ${date}`,
+    offer: (count, price) => `${count ? "Pro for another car" : "LiteDash Pro"} · ${price}`,
+    buy: (count) => (count ? "Buy another with Mercado Pago" : "Buy with Mercado Pago"),
+    noLights: (cars) => `None of your cars has Pro lights yet. Available today for: ${cars}. You can still buy.`,
+    lights: (cars) => `Pro lights are available today for: ${cars}.`,
+    noScreens: "You haven't linked a screen yet. Do it from LiteDash Connect.",
+    noCar: "Your car",
+    screen: (model) => `Screen ${model}`,
+    linked: (date) => `Linked since ${date}`,
+    failed: "We couldn't read your account. Check your internet and try again.",
+    relogin: "Your session ended. Please sign in again.",
+    noCode: "Enter your code.",
+    ok: "Done! You now have LiteDash Pro.",
+    invalid: "That code doesn't exist. Check that it's spelled correctly.",
+    ended: "That code has expired or has no uses left.",
+    used: "This account already used that code.",
+    tooMany: "Too many attempts. Try again in an hour.",
+    notSent: "We couldn't redeem it. Check your internet and try again.",
+    bought: "Thank you! You now have LiteDash Pro.",
+    alreadyPro: "This account already has LiteDash Pro.",
+    pending: "Your payment is being processed. Pro turns on by itself once it clears.",
+    unpaid: "The payment wasn't completed.",
+    noPayment: "We couldn't find that payment on this account. If you already paid, sign in with the account you used.",
+    notConfirmed: "We couldn't confirm your payment yet. If you already paid, Pro turns on by itself; check back in a few minutes.",
+    noCheckout: "We couldn't open Mercado Pago. Try again in a moment.",
+  },
+};
+const t = TEXT[lang];
+
+const codeForm = $("code-form");
+
+/** Lo que trajo Mercado Pago al regresar ({ state, order }); se atiende una sola vez. */
+let returned = readReturn();
+
+/** Cuántos Pro tiene la cuenta que se ve: uno por auto. */
+let owned = 0;
+
+/** Pide algo al servidor con la sesión de [user]. Si la sesión ya no sirve, sale y avisa (regresa null). */
+async function call(user, path, options = {}) {
+  const response = await fetch(`${SERVER}${path}`, {
+    ...options,
+    headers: { ...options.headers, Authorization: `Bearer ${await user.getIdToken()}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (response.status !== 401) return response;
+  if (!gone(user)) {
+    await signOut(auth);
+    say(t.relogin, true);
+  }
+  return null;
+}
+
+/** Salió (o entró otra cuenta) mientras el servidor contestaba. */
+const gone = (user) => auth.currentUser?.uid !== user.uid;
+
+async function load(user, done = "", isError = false) {
+  show("loading");
+  try {
+    const response = await call(user, "/v1/me");
+    if (!response || gone(user)) return;
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const account = await response.json();
+    if (gone(user)) return;
+    fill(user, account);
+    say(done, isError);
+    show("signed-in");
+  } catch (error) {
+    if (gone(user)) return;
+    console.error(error);
+    say(t.failed, true);
+    show("failed");
+  }
+}
+
+const post = (user, path, body) => call(user, path, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+function readReturn() {
+  const query = new URLSearchParams(location.search);
+  const state = query.get("payment");
+  if (!state) return null;
+  // Fuera de la dirección: al recargar no se repite.
+  history.replaceState(null, "", location.pathname);
+  // Nuestro número de orden, que Mercado Pago regresa tal cual.
+  const order = query.get("external_reference") ?? "";
+  return { state, order: /^[A-Za-z0-9]{1,64}$/.test(order) ? order : null };
+}
+
+/** Al volver de pagar no se espera el aviso de Mercado Pago: se le pregunta por esa orden al servidor. */
+async function confirm(user, { state, order }) {
+  if (!order) return load(user, state === "failure" ? t.unpaid : t.notConfirmed, true);
+  show("loading");
+  let result;
+  try {
+    const response = await post(user, "/v1/checkout/confirm", { order });
+    if (!response || gone(user)) return;
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    ({ result } = await response.json());
+  } catch (error) {
+    console.error(error);
+  }
+  if (gone(user)) return;
+  // Nadie ha pagado esa orden: se arrepintió, o Mercado Pago todavía no la pone al día.
+  if (result === "open" && state === "failure") result = "unpaid";
+  const text = { ok: t.bought, pending: t.pending, unpaid: t.unpaid, unknown: t.noPayment }[result] ?? t.notConfirmed;
+  await load(user, text, result !== "ok" && result !== "pending");
+}
+
+async function buy(user) {
+  let answer;
+  try {
+    const response = await post(user, "/v1/checkout", { lang, another: owned > 0 });
+    if (!response || gone(user)) return;
+    if (response.status === 429) return say(t.tooMany, true);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    answer = await response.json();
+  } catch (error) {
+    console.error(error);
+    if (!gone(user)) say(t.noCheckout, true);
+    return;
+  }
+  if (gone(user)) return;
+  // Ya lo compró en otra pestaña: que no pague dos veces.
+  if (answer.result === "already_pro") return load(user, t.alreadyPro);
+  location.assign(answer.url);
+}
+
+async function redeem(user, code) {
+  let result;
+  try {
+    const response = await post(user, "/v1/redeem", { code });
+    if (!response || gone(user)) return;
+    if (response.status === 429) return say(t.tooMany, true);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    ({ result } = await response.json());
+  } catch (error) {
+    console.error(error);
+    if (!gone(user)) say(t.notSent, true);
+    return;
+  }
+  if (gone(user)) return;
+  // Ya tenía Pro (lo activó en otra pestaña): basta con volver a leer la cuenta.
+  if (result !== "ok" && result !== "already_pro") return say(t[result], true);
+  codeForm.reset();
+  await load(user, t.ok);
+}
+
+const formatDate = (date) => date.toLocaleDateString(lang === "en" ? "en-US" : "es-MX", { dateStyle: "long" });
+
+/** Qué autos tienen luces Pro, si ninguno de los suyos las tiene: que lo sepa antes de pagar. */
+function lightsNotice(screens, lights) {
+  // Vacío si el servidor no pudo leer la lista.
+  if (!lights?.length || screens.some((screen) => screen.lights)) return "";
+  return (screens.length ? t.noLights : t.lights)(lights.join(", "));
+}
+
+function fill(user, { email, pro, offer, screens, lights }) {
+  $("email").textContent = email || user.displayName || user.uid;
+  owned = pro.count;
+  $("plan").textContent = owned ? t.pro(owned, formatDate(new Date(pro.since))) : t.free;
+  codeForm.hidden = owned > 0;
+  $("offer").hidden = !offer;
+  if (offer) $("offer-title").textContent = t.offer(owned, `$${offer.amount} ${offer.currency}`);
+  const notice = lightsNotice(screens, lights);
+  $("offer-lights").textContent = notice;
+  $("offer-lights").hidden = !notice;
+  $("buy").textContent = t.buy(owned);
+  $("screens").replaceChildren(...(screens.length ? screens.map(carCard) : [element("p", t.noScreens)]));
+}
+
+function element(tag, text) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  return el;
+}
+
+/** Un auto vinculado: su foto del catálogo (si es de ahí) y los datos de la pantalla. */
+function carCard({ model, launcher, since, car }) {
+  const card = document.createElement("article");
+  if (car) {
+    const image = new Image();
+    image.alt = "";
+    image.src = car.image;
+    // Sin foto se ve igual de completo, solo sin ella.
+    image.addEventListener("error", () => image.remove());
+    card.append(image);
+  }
+  const details = document.createElement("div");
+  // La fecha llega como día (2026-11-10): a mediodía para que ninguna zona horaria la recorra.
+  const lines = [model && t.screen(model), launcher && `LiteDash ${launcher}`, since && t.linked(formatDate(new Date(`${since}T12:00`)))];
+  details.append(element("h2", car?.name || t.noCar), ...lines.filter(Boolean).map((line) => element("p", line)));
+  card.append(details);
+  return card;
+}
+
+onAuthStateChanged(auth, (user) => {
+  if (!user) return show("signed-out");
+  const payment = returned;
+  returned = null;
+  if (payment) confirm(user, payment);
+  else load(user);
+});
+
+$("retry").addEventListener("click", () => attempt(() => load(auth.currentUser)));
+
+$("buy").addEventListener("click", () => attempt(() => buy(auth.currentUser)));
+
+codeForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const code = codeForm.code.value.trim();
+  if (!code) return say(t.noCode, true);
+  attempt(() => redeem(auth.currentUser, code));
+});
