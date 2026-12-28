@@ -1,8 +1,8 @@
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
-index ff08e8e6..47146f97 100644
+index df5e4576..f455a423 100644
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
-@@ -53,11 +53,13 @@ android {
+@@ -57,11 +57,13 @@ android {
      compileSdk = libs.versions.compileSdk.get().toInt()
  
      defaultConfig {
@@ -17,8 +17,8 @@ index ff08e8e6..47146f97 100644
 +        versionName = System.getenv("FORK_VERSION_NAME") ?: appVersionName
          buildConfigField("String", "CATALOG_URL", "\"$CATALOG_URL\"")
          buildConfigField("String", "LANGUAGES_URL", "\"$LANGUAGES_URL\"")
-         buildConfigField("String", "RELEASE_NOTES", buildConfigText(releaseNotes))
-@@ -90,7 +92,7 @@ android {
+         buildConfigField("String", "PASS_KEY", "\"$PASS_KEY\"")
+@@ -95,7 +97,7 @@ android {
          create("github") {
              dimension = "channel"
              buildConfigField("String", "CHANNEL", "\"github\"")
@@ -27,7 +27,7 @@ index ff08e8e6..47146f97 100644
          }
      }
  
-@@ -158,6 +160,9 @@ kotlin {
+@@ -163,6 +165,9 @@ kotlin {
  }
  
  dependencies {
@@ -1503,7 +1503,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/app/src/main/java/com/irvingguerra/litedash/AppearanceSettings.kt b/app/src/main/java/com/irvingguerra/litedash/AppearanceSettings.kt
-index c8d72221..ab71521a 100644
+index 6873e91e..e267858a 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/AppearanceSettings.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/AppearanceSettings.kt
 @@ -187,6 +187,8 @@ private fun CardSettings(prefs: Preferences) {
@@ -1515,7 +1515,7 @@ index c8d72221..ab71521a 100644
      if (prefs.cardStyle.see) {
          Label(stringResource(R.string.cards_opacity), Typography.label, c.textMuted)
          // El deslizador va de lo más transparente que se permite a sólida.
-@@ -425,3 +427,6 @@ private fun OpenOnBootSettings(prefs: Preferences) {
+@@ -437,3 +439,6 @@ private fun OpenOnBootSettings(prefs: Preferences) {
  }
  
  private fun Float.roundToTenth() = round(this * 10) / 10f
@@ -1998,7 +1998,7 @@ index 00000000..be489026
 +    }
 +}
 diff --git a/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt b/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
-index fba5719c..35f0b6d6 100644
+index fead2ccb..80ca0417 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/HomeCar.kt
 @@ -16,11 +16,13 @@ import androidx.compose.foundation.layout.safeDrawing
@@ -2047,7 +2047,7 @@ index fba5719c..35f0b6d6 100644
  }
  
 diff --git a/app/src/main/java/com/irvingguerra/litedash/MapTile.kt b/app/src/main/java/com/irvingguerra/litedash/MapTile.kt
-index 850d42f5..54b4d021 100644
+index 6ceaebb5..b88a5f27 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/MapTile.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/MapTile.kt
 @@ -1,5 +1,11 @@
@@ -2062,7 +2062,7 @@ index 850d42f5..54b4d021 100644
  import android.content.Context
  import android.graphics.Bitmap
  import android.os.Build
-@@ -177,8 +183,9 @@ fun MapTile(
+@@ -178,8 +184,9 @@ fun MapTile(
          val withPlaces = maxHeight >= PLACES_HEIGHT
          val withCompass = maxHeight >= COMPASS_HEIGHT
          // Lo de encima va sobre el mapa (un relleno propio): sin la sombra del vidrio.
@@ -2074,7 +2074,7 @@ index 850d42f5..54b4d021 100644
              // La vuelta no llega al botón de la app.
              NextTurn(d, Modifier.align(Alignment.TopStart).padding(8.dp).widthIn(max = turnWidth))
              if (withPlaces) {
-@@ -480,6 +487,7 @@ private fun LiveMap(
+@@ -481,6 +488,7 @@ private fun LiveMap(
      route: IntArray? = null,
      fixedZoom: Int? = null,
      focus: Rect? = null,
@@ -2082,7 +2082,7 @@ index 850d42f5..54b4d021 100644
  ) {
      val c = LocalColors.current
      KeepTripRunning(d.trip)
-@@ -499,11 +507,11 @@ private fun LiveMap(
+@@ -500,11 +508,11 @@ private fun LiveMap(
              return@BoxWithConstraints
          }
          // De viaje, la calle donde vas va debajo de tu flecha (estilo Tesla); detenido o con el mapa movido, abajo a la izquierda.
@@ -2096,7 +2096,7 @@ index 850d42f5..54b4d021 100644
              active = active, onTap = onTap, pin = pin, onLongPress = onLongPress, route = route, fixedZoom = fixedZoom, focus = focus,
              marker = marker, roadMarks = rememberMapCameras(d), crossStreets = rememberCrossStreets(look),
              underArrow = if (streetUnder) camera.street?.let { { StreetPill(it) } } else null,
-@@ -523,7 +531,7 @@ private fun LiveMap(
+@@ -524,7 +532,7 @@ private fun LiveMap(
          ) {
              // En 3D, también si lo pellizcaste (se soltó de ti) aunque el centro no se haya movido.
              // El límite de la calle, arriba de lo demás (si cabe).
@@ -2105,7 +2105,7 @@ index 850d42f5..54b4d021 100644
              if (!centered || (look.tilted && !camera.following)) {
                  IconButton(Icons.recenter, camera::recenter, size = 44.dp, background = c.surface.copy(alpha = 0.9f), color = c.accent)
              }
-@@ -598,15 +606,40 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
+@@ -599,15 +607,40 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
              route = session?.route?.points, routeDone = s?.let { it.point + it.fraction } ?: 0f, marker = marker,
              roadMarks = rememberMapCameras(d), crossStreets = rememberCrossStreets(look),
              // De viaje y sin guía, la calle donde vas bajo tu flecha (guiando, la guía ya dice la calle).
@@ -2122,10 +2122,10 @@ index 850d42f5..54b4d021 100644
  
 +// The map's top edge fade. To tune it, change these two.
 +/** How much of the tile's height the fade covers. */
-+private const val FADE_FRACTION = 0.38f
++private const val FADE_FRACTION = 0.12f
 +
 +/** The tallest the fade may get (dp), so it doesn't swallow a big tile. */
-+private const val FADE_MAX_DP = 180
++private const val FADE_MAX_DP = 56
 +
 +/** Points along the S curve; enough that no banding shows between them. */
 +private const val FADE_STEPS = 16
@@ -2149,7 +2149,7 @@ index 850d42f5..54b4d021 100644
  private val WHOLE_SCREEN = Rect(0f, 0f, 1f, 1f)
  
 diff --git a/app/src/main/java/com/irvingguerra/litedash/Preferences.kt b/app/src/main/java/com/irvingguerra/litedash/Preferences.kt
-index bf2f7087..3e47a958 100644
+index 52e6543f..88a242df 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/Preferences.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/Preferences.kt
 @@ -1,5 +1,7 @@
@@ -2160,7 +2160,7 @@ index bf2f7087..3e47a958 100644
  import com.irvingguerra.litedash.feature.car.StageThickness
  import com.irvingguerra.litedash.feature.car.StageLook
  import com.irvingguerra.litedash.feature.car.StageColor
-@@ -31,6 +33,8 @@ import kotlin.properties.ReadWriteProperty
+@@ -32,6 +34,8 @@ import kotlin.properties.ReadWriteProperty
  import kotlin.reflect.KProperty
  
  /** Claves y valores guardados en el dispositivo: cambiar estos nombres borraría los ajustes de quien ya tiene LiteDash. */
@@ -2169,7 +2169,7 @@ index bf2f7087..3e47a958 100644
  internal object PrefKeys {
      const val FILE = "settings"
      const val THEME = "theme"
-@@ -39,6 +43,8 @@ internal object PrefKeys {
+@@ -40,6 +44,8 @@ internal object PrefKeys {
      const val SCALE = "scale"
      const val CAR_NAME = "car_name"
      const val CAR_COLOR = "car_color_argb"
@@ -2178,7 +2178,7 @@ index bf2f7087..3e47a958 100644
      const val CAR_FINISH = "car_finish"
      const val CAR_GLOSS = "car_gloss"
      /** Int ARGB; sin guardar = el color natural. */
-@@ -485,6 +491,17 @@ class Preferences(context: Context) {
+@@ -495,6 +501,17 @@ class Preferences(context: Context) {
      /** null = todavía no lo nombra (se muestra "Mi auto"). */
      var carName by string(PrefKeys.CAR_NAME)
  
@@ -2196,7 +2196,7 @@ index bf2f7087..3e47a958 100644
      private var _carColor by mutableIntStateOf(p.getInt(PrefKeys.CAR_COLOR, CarColors[0].toArgb()))
      var carColor: Color
          get() = Color(_carColor)
-@@ -572,6 +589,20 @@ class Preferences(context: Context) {
+@@ -582,6 +599,20 @@ class Preferences(context: Context) {
              p.edit { putFloat(PrefKeys.CARD_OPACITY, v) }
          }
  
@@ -2218,7 +2218,7 @@ index bf2f7087..3e47a958 100644
          _cardOpacity = v
      }
 diff --git a/app/src/main/java/com/irvingguerra/litedash/SpeedLimit.kt b/app/src/main/java/com/irvingguerra/litedash/SpeedLimit.kt
-index 0d4ebc8a..33bdf3ba 100644
+index 30438995..ad33453b 100644
 --- a/app/src/main/java/com/irvingguerra/litedash/SpeedLimit.kt
 +++ b/app/src/main/java/com/irvingguerra/litedash/SpeedLimit.kt
 @@ -1,5 +1,19 @@
@@ -2241,7 +2241,7 @@ index 0d4ebc8a..33bdf3ba 100644
  import android.content.Context
  import android.media.AudioAttributes
  import android.media.AudioFormat
-@@ -518,7 +532,10 @@ internal fun SpeedLimitSign(d: Dependencies, size: Dp, modifier: Modifier = Modi
+@@ -551,7 +565,10 @@ internal fun SpeedLimitSign(d: Dependencies, size: Dp, modifier: Modifier = Modi
      val kmh = d.bus.watch(Signal.SPEED)
      val over = overLimit(kmh, limit, SpeedAlert.of(d.prefs.speedAlert), miles)
      val shown = limitShown(limit, miles)
@@ -2253,7 +2253,7 @@ index 0d4ebc8a..33bdf3ba 100644
      val label = stringResource(R.string.speed_limit_sign, stringResource(R.string.value_with_unit, shown.toString(), speedUnit(miles)))
      val measurer = rememberTextMeasurer()
      Canvas(modifier.size(size, if (us) size * US_SIGN_ASPECT else size).semantics { contentDescription = label }) {
-@@ -537,15 +554,47 @@ internal fun SpeedLimitSign(d: Dependencies, size: Dp, modifier: Modifier = Modi
+@@ -570,15 +587,47 @@ internal fun SpeedLimitSign(d: Dependencies, size: Dp, modifier: Modifier = Modi
              val big = measurer.measure(text, TextStyle(color = ink, fontSize = (w * if (text.length > 2) 0.34f else 0.42f).toSp(), fontWeight = FontWeight.Bold))
              drawText(big, topLeft = Offset((w - big.size.width) / 2f, h * 0.88f - big.size.height))
          } else {
@@ -2305,26 +2305,28 @@ index 0d4ebc8a..33bdf3ba 100644
  /** Dónde el letrero es el rectangular blanco («SPEED LIMIT»), con millas. */
  private val US_SIGN_COUNTRIES = setOf("US", "PR")
  
-diff --git a/app/src/main/res/values-en/strings.xml b/app/src/main/res/values-en/strings.xml
-index a4e052d2..2ea12ea6 100644
---- a/app/src/main/res/values-en/strings.xml
-+++ b/app/src/main/res/values-en/strings.xml
-@@ -1069,4 +1069,5 @@
-     <string name="service_distance_since">Driven since the last service</string>
-     <string name="service_distance_due">Service is due (mileage)</string>
-     <string name="service_distance_done_question">Mark the service as done? The distance to the next one starts over.</string>
+diff --git a/app/src/main/res/values-en/strings_fork.xml b/app/src/main/res/values-en/strings_fork.xml
+new file mode 100644
+index 00000000..1b9421d2
+--- /dev/null
++++ b/app/src/main/res/values-en/strings_fork.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Strings added by the fork. Kept in their own file so syncing with the original never conflicts on strings.xml. -->
++<resources>
 +    <string name="cards_roundness">Corner roundness</string>
- </resources>
-diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 2306edee..11a3b22f 100644
---- a/app/src/main/res/values/strings.xml
-+++ b/app/src/main/res/values/strings.xml
-@@ -1099,4 +1099,5 @@
-     <string name="service_distance_since">Recorrido desde el último servicio</string>
-     <string name="service_distance_due">Toca el servicio (kilometraje)</string>
-     <string name="service_distance_done_question">¿Marcar el servicio como hecho? El recorrido para el siguiente empieza de nuevo.</string>
++</resources>
+diff --git a/app/src/main/res/values/strings_fork.xml b/app/src/main/res/values/strings_fork.xml
+new file mode 100644
+index 00000000..b683930b
+--- /dev/null
++++ b/app/src/main/res/values/strings_fork.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Strings added by the fork. Kept in their own file so syncing with the original never conflicts on strings.xml. -->
++<resources>
 +    <string name="cards_roundness">Redondez de las esquinas</string>
- </resources>
++</resources>
 diff --git a/core/ui/src/main/java/com/irvingguerra/litedash/core/ui/Theme.kt b/core/ui/src/main/java/com/irvingguerra/litedash/core/ui/Theme.kt
 index f8e170b2..ad367d5e 100644
 --- a/core/ui/src/main/java/com/irvingguerra/litedash/core/ui/Theme.kt
@@ -2347,7 +2349,7 @@ index f8e170b2..ad367d5e 100644
      val inner = 10.dp
      /** Detalles chicos (barras, indicadores). */
 diff --git a/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapFrame.kt b/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapFrame.kt
-index 62a51495..99d8aa33 100644
+index a2f17ed3..142d2cdb 100644
 --- a/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapFrame.kt
 +++ b/feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapFrame.kt
 @@ -1,5 +1,6 @@
@@ -2366,7 +2368,7 @@ index 62a51495..99d8aa33 100644
  
  /** La franja a escala real mide esto del ancho de tu auto. */
  private const val RIBBON = 0.9f
-@@ -444,7 +445,7 @@ internal class MapFrame : ScreenPoint {
+@@ -568,7 +569,7 @@ internal class MapFrame : ScreenPoint {
      private var pin = Path()
      private var arrowStroke = Stroke(0f)
      private var glow: Brush? = null
@@ -2375,16 +2377,16 @@ index 62a51495..99d8aa33 100644
      private var ringStroke = Stroke(0f)
      private var unit = 1f
  
-@@ -625,7 +626,7 @@ internal class MapFrame : ScreenPoint {
+@@ -772,7 +773,7 @@ internal class MapFrame : ScreenPoint {
              drawIntoCanvas { drawCrossings(it.nativeCanvas, within, layout.placed, labelPaint?.textSize ?: 0f) }
          }
          if (pinShown) drawPin(accent)
--        if (youShown) drawArrow(marker, focus, store.source.trace ?: 0)
-+        if (youShown) drawArrow(marker, focus, accent)
+-        if (youShown) drawArrow(marker, focus, store.source.trace ?: 0, carSize)
++        if (youShown) drawArrow(marker, focus, accent, carSize)
      }
  
      /** La caja de las teselas del zoom del mapa (lo lejano de la vista inclinada, de menos zoom, no cuenta). */
-@@ -752,7 +753,6 @@ internal class MapFrame : ScreenPoint {
+@@ -899,7 +900,6 @@ internal class MapFrame : ScreenPoint {
              if (x < -half || y < -half || x > size.width + half || y > size.height + half) continue
              if (within != null && !within.contains(Offset(x, y))) continue
              translate(x - half, y - half) {
@@ -2392,16 +2394,16 @@ index 62a51495..99d8aa33 100644
                  cameraSign(w)
              }
          }
-@@ -807,7 +807,7 @@ internal class MapFrame : ScreenPoint {
+@@ -954,7 +954,7 @@ internal class MapFrame : ScreenPoint {
       * Tu posición: la flecha redondeada con el rumbo, un poco acostada si está inclinado; o, con [marker], tu
       * auto visto de atrás, siempre derecho (con él el mapa gira hacia donde vas: el auto no se gira).
       */
--    private fun DrawScope.drawArrow(marker: ImageBitmap?, focus: Rect?, tint: Int) {
-+    private fun DrawScope.drawArrow(marker: ImageBitmap?, focus: Rect?, tint: Color) {
+-    private fun DrawScope.drawArrow(marker: ImageBitmap?, focus: Rect?, tint: Int, carSize: CarSize) {
++    private fun DrawScope.drawArrow(marker: ImageBitmap?, focus: Rect?, tint: Color, carSize: CarSize) {
          translate(you[0], you[1]) {
              if (marker != null) {
                  // Proporcional al hueco donde va (como el auto de Tesla o Waze): se ve igual de grande en 7" que en 12".
-@@ -820,7 +820,7 @@ internal class MapFrame : ScreenPoint {
+@@ -967,7 +967,7 @@ internal class MapFrame : ScreenPoint {
                  return@translate
              }
              scale(1f, squash, Offset.Zero) {
@@ -2410,7 +2412,7 @@ index 62a51495..99d8aa33 100644
                  if (glow == null || glowOf != tint) {
                      glowOf = tint
                      glow = Brush.radialGradient(
-@@ -831,7 +831,7 @@ internal class MapFrame : ScreenPoint {
+@@ -978,7 +978,7 @@ internal class MapFrame : ScreenPoint {
                  glow?.let { drawCircle(it, ARROW_GLOW * unit, Offset.Zero) }
                  drawCircle(disc.copy(alpha = 0.92f), ARROW_DISC_DP * unit, Offset.Zero)
                  drawCircle(Color.White.copy(alpha = 0.55f), ARROW_DISC_DP * unit, Offset.Zero, style = arrowStroke)
@@ -2419,7 +2421,7 @@ index 62a51495..99d8aa33 100644
              }
          }
      }
-@@ -874,7 +874,7 @@ private class Segments {
+@@ -1117,7 +1117,7 @@ private class Segments {
  private const val ROUTE_BACK_POINTS = 400
  
  /** Lo que mide de lado un radar en el mapa (dp). */
@@ -2477,7 +2479,7 @@ index 3db231f4..448557b9 100644
                  }
              }
 diff --git a/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/MusicParts.kt b/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/MusicParts.kt
-index 0b87bd26..96731d7b 100644
+index 1667ebad..837f2895 100644
 --- a/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/MusicParts.kt
 +++ b/feature/music/src/main/java/com/irvingguerra/litedash/feature/music/MusicParts.kt
 @@ -89,18 +89,21 @@ internal fun Controls(
