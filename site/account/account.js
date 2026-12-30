@@ -3,7 +3,7 @@ import { onAuthStateChanged, sendEmailVerification, signOut } from "https://www.
 import { $, attempt, auth, lang, say, show } from "/js/account.js";
 
 const SERVER = "https://litedash-server.fly.dev";
-// El servidor duerme si nadie lo usa: despertar le toma unos segundos.
+// El servidor se suspende si nadie lo usa: despierta en menos de un segundo, pero un arranque en frío toma varios.
 const TIMEOUT_MS = 20000;
 
 const TEXT = {
@@ -84,6 +84,39 @@ let owned = 0;
 let offered = null;
 let cut = null;
 
+/** El código aplicado se recuerda mientras dure la pestaña: ir a Mercado Pago, cancelar y volver no lo pierde. */
+const KEPT = "litedash-code";
+function keep(value) {
+  try {
+    if (value) sessionStorage.setItem(KEPT, JSON.stringify(value));
+    else sessionStorage.removeItem(KEPT);
+  } catch { /* sin almacenamiento (modo privado): solo no se recuerda */ }
+}
+function kept(user) {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(KEPT));
+    return value?.uid === user.uid && typeof value.code === "string" ? value.code : null;
+  } catch {
+    return null;
+  }
+}
+/** Al cargar: el código recordado se vuelve a preguntar al servidor; si ya no baja nada, se olvida sin avisar. */
+async function restore(user) {
+  const code = kept(user);
+  if (!code || cut || !offered) return;
+  try {
+    const response = await post(user, "/v1/redeem", { code });
+    if (!response?.ok) return;
+    const answer = await response.json();
+    if (gone(user) || cut || !offered) return;
+    if (answer.result !== "discount") return keep(null);
+    cut = { uid: user.uid, code, amount: answer.amount };
+    showOffer();
+  } catch (error) {
+    console.error(error);
+  }
+}
+
 const price = (amount) => `$${amount} ${offered.currency}`;
 function showOffer() {
   $("offer-title").textContent = t.offer(owned, price(cut?.amount ?? offered.amount));
@@ -118,6 +151,7 @@ async function load(user, done = "", isError = false) {
     fill(user, account);
     say(done, isError);
     show("signed-in");
+    restore(user);
   } catch (error) {
     if (gone(user)) return;
     console.error(error);
@@ -182,6 +216,7 @@ async function buy(user) {
   // El código se acabó o venció entre que lo escribió y pagó: no se cobra nada; que decida si compra sin él.
   if (!answer.url) {
     cut = null;
+    keep(null);
     showOffer();
     return say(t.codeGone, true);
   }
@@ -219,8 +254,12 @@ async function redeem(user, code) {
   if (gone(user)) return;
   const { result } = answer;
   // De descuento: no da Pro, baja lo que se paga al comprar.
-  if (result === "discount" && offered) {
+  if (result === "discount") {
+    // La tienda abrió con la página ya cargada: se vuelve a leer la cuenta para tener la oferta.
+    if (!offered) await load(user);
+    if (gone(user) || !offered) return; // sin oferta, `load` ya dijo qué falló
     cut = { uid: user.uid, code, amount: answer.amount };
+    keep({ uid: user.uid, code });
     codeForm.reset();
     showOffer();
     return say(t.discount(answer.off, price(answer.amount)));

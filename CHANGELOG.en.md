@@ -3,6 +3,51 @@
 What people using LiteDash notice, in English. The full history (in Spanish) is in [CHANGELOG.md](CHANGELOG.md).
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions [SemVer](https://semver.org/).
 
+## [1.15.16] - 2026-12-30
+
+### Added
+- **Find my car: "Last known stop".** If your car has moved from the saved place, or the signal was lost before it stopped, LiteDash Connect says so instead of "Your car was left here" (needs Connect 1.4.2).
+- **Microntek units (PX5, PX6…): your phone's music in the widget.** Song, artist and the play, next and previous buttons with the factory Bluetooth.
+- **Factory radio linked automatically** on NWD, HCN, Jancar and FYT units: the Radio widget no longer starts empty.
+- **Factory player buttons** on FYT and NWD units: play, next and previous from the Music widget.
+- **FYT units:** night mode can follow your car's headlights (Settings → Home and look → night mode → Car lights).
+- **More units notice when you start the car** (TopWay, HCN and others) for "Open on start" and "Music on start". When you turn it off, FYT, QF and HCN units save where your car was left right away.
+
+### Fixed
+- **The speed limit no longer jumps to the side street's** when you drive fast on an avenue or highway.
+- **Average fuel use no longer counts fuel with the engine off.**
+- **NWD units:** after a voice prompt, sound goes back to the radio.
+- Find my car: with a scanner, after 10 minutes without moving LiteDash releases the GPS.
+
+## [1.15.15] - 2026-12-29
+
+### Fixed
+- **Offline maps: your city also brings its state.** If you type a city that shares its name with another state ("guadalajara"), you now get both: the one that matches by name and, after it, the state where your city is.
+- When requesting a map, common words that are also cities (mobile, nice, split…) no longer answer "already available" by mistake.
+- The Trip widget turns red for a due service exactly at the mileage, not slightly earlier because of rounding.
+
+## [1.15.14] - 2026-12-29
+
+### Added
+- **Speedometer correction.** If your screen and your dashboard disagree, in Settings → Home & look → Language & units you can add or subtract a percentage from the speed you see (−10% to +15%). It only changes the number and the needle: your trip and the speed limit alert keep using the real speed.
+- **“The basics” in the welcome.** On a fresh install, a new step lets you allow location (map, speed and weather) and music access with one tap each. Nothing is requested on its own and you can skip it.
+- **“Allow location” button on the Map widget.** Without the permission, the map now says so with a clear button instead of an icon.
+
+### Fixed
+- When it stops using the GPS, LiteDash releases it in an order that is safer on Android 14.
+- FYT units: the button that brings back the phone's sound also works with the other version of their Bluetooth app.
+- “unknow” no longer shows as a song title on some units.
+
+## [1.15.13] - 2026-12-29
+
+### Added
+- **What's new on the home screen.** When a version brings something important, your screen tells you once with a card on the home screen: “View” takes you to where it is used and “Got it” dismisses it. It uses no internet and does not show on a fresh install.
+
+## [1.15.12] - 2026-12-29
+
+### Added
+- **Find my car, with LiteDash Connect.** If you turn it on in the phone app, your screen saves the place where you stop and sends it to your phone, so you know where you left your car. It is off by default, uses no internet, and the place never leaves your screen and your phone. In covered parking, the last spot with signal is kept.
+
 ## [1.15.11] - 2026-12-28
 
 ### Fixed
