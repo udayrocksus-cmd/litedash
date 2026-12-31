@@ -6,7 +6,8 @@ import android.content.Intent
 
 /**
  * Los botones propios de la música de fábrica de dos familias, que no atiende la tecla de play ni tiene sesión (reporte
- * 68EAD2, NWD: «receptor=no sesión=no» en cada orden): se intentan primero ([withFactoryButtons]) y solo con esas apps.
+ * 68EAD2, NWD: «receptor=no sesión=no» en cada orden): se intentan primero ([withFactoryButtons]), solo con esas apps y solo
+ * si no hay otra vía ([needsFactoryButtons]).
  * - FYT, `com.syu.music`: una acción a su servicio.
  * - NWD, `com.nwd.android.music.ui`: el aviso de los botones de su widget, si su receptor existe y está abierto. Sin
  *   confirmar en ninguna pantalla.
@@ -89,6 +90,13 @@ internal fun buttonPath(pkg: String?, receiverOpen: () -> Boolean): ButtonPath? 
     else -> null
 }
 
+/**
+ * ¿Hacen falta los botones de fábrica? Solo si la app no tiene otra vía: ni sesión que anuncie la orden ([session]) ni
+ * receptor de teclas ([receiver]). Mandarlos casi siempre «funciona» aunque la app los ignore, así que no deben tapar a
+ * lo que ya servía (68EAD2 no tenía ninguna de las dos).
+ */
+internal fun needsFactoryButtons(session: Boolean, receiver: Boolean): Boolean = !session && !receiver
+
 /** [plan] con los botones de fábrica por delante (detrás del celular, si la orden es para él); lo demás queda de respaldo. */
 internal fun withFactoryButtons(plan: Plan): Plan {
     val (phone, rest) = plan.route.partition { it == Channel.PHONE }
@@ -97,8 +105,19 @@ internal fun withFactoryButtons(plan: Plan): Plan {
 
 /**
  * ¿La música de fábrica ya suena, y un play (que alterna) la pausaría? Lo dice su sesión ([session]) o que Android tenga
- * audio ([audio]) sin que sea de otra app ([others]); esto último solo si se pueden leer las sesiones ([readable]): si no,
- * no se sabe de quién es.
+ * audio ([audio]) sin que sea de otra app ([others]) ni del celular ([phone]: el Bluetooth de FYT pasa por Android y no
+ * tiene sesión); esto último solo si se pueden leer las sesiones ([readable]): si no, no se sabe de quién es.
  */
-internal fun factoryMusicSounds(session: Boolean, audio: Boolean, others: Boolean, readable: Boolean): Boolean =
-    session || readable && audio && !others
+internal fun factoryMusicSounds(session: Boolean, audio: Boolean, others: Boolean, readable: Boolean, phone: Boolean): Boolean =
+    session || readable && audio && !others && !phone
+
+/**
+ * ¿Se manda la pausa por los botones de fábrica? Alternan, así que solo si consta que suena.
+ * - FYT ([ButtonPath.SERVICE]): su audio pasa por Android; se manda si hay [audio] y no es de otra app ([others]).
+ * - NWD ([ButtonPath.RECEIVER]): su audio puede ir por el chip y Android no lo ve; se manda la que pide la persona y no
+ *   la [automatic] (al cambiar de método arrancaría la música encima de la fuente nueva).
+ */
+internal fun pauseByButtons(path: ButtonPath, audio: Boolean, others: Boolean, automatic: Boolean): Boolean = when (path) {
+    ButtonPath.SERVICE -> audio && !others
+    ButtonPath.RECEIVER -> !automatic
+}

@@ -126,6 +126,8 @@ internal object PrefKeys {
     const val FUEL_SHOW = "fuel_show"
     const val FUEL_ECONOMY = "fuel_economy"
     const val FUEL_TANK_L = "fuel_tank_l"
+    const val RANGE_KM = "range_km"
+    const val RANGE_LITERS = "range_liters"
     const val ENGINE_LITERS = "engine_liters"
     const val TOP_CAR_DATA = "top_car_data"
     const val ENGINE_HOURS = "engine_hours"
@@ -171,6 +173,9 @@ internal object PrefKeys {
     const val CAR_TAP = "car_tap"
     /** Boolean; sin guardar = prendido si ya hay un adaptador OBD. */
     const val OBD_MODULE = "obd_module"
+    const val CAMERA_MODULE = "camera_module"
+    const val CAMERA_ID = "camera_id"
+    const val CAMERA_TURN = "camera_turn"
     const val SPEED_UNITS = "speed_units"
     const val TEMP_UNITS = "temp_units"
 }
@@ -186,7 +191,7 @@ enum class TiresOnCar(val stored: String) {
     }
 }
 
-/** Qué hace tocar el auto 3D con Llantas activo: verlo en grande o subir a ver sus llantas. */
+/** Qué abre tocar el auto 3D con Llantas activo: el auto en grande o sus llantas. Se cambia arriba de las dos vistas («3D | Llantas») y se queda la última. */
 enum class CarTap(val stored: String) {
     BIG("big"), TIRES("tires");
 
@@ -925,6 +930,15 @@ class Preferences(context: Context) {
         p.edit { if (v == null) remove(PrefKeys.OBD_MODULE) else putBoolean(PrefKeys.OBD_MODULE, v) }
     }
 
+    /** El módulo Cámaras (ver en vivo las cámaras de la pantalla); apagado de fábrica. */
+    var cameraModule by bool(PrefKeys.CAMERA_MODULE, false)
+
+    /** La cámara que se ve en Ajustes → Cámaras; null = la primera. */
+    var cameraId by string(PrefKeys.CAMERA_ID)
+
+    /** Giro de la imagen de la cámara, en grados (0, 90, 180, 270): cada pantalla monta las suyas distinto. */
+    var cameraTurn by int(PrefKeys.CAMERA_TURN, 0)
+
     /** Aviso arriba del inicio cuando una llanta tiene problema. */
     var tiresBanner by bool(PrefKeys.TIRES_BANNER, true)
 
@@ -942,6 +956,10 @@ class Preferences(context: Context) {
 
     /** Tamaño del tanque en litros (0 = sin escribir); se escribe en galones con unidades de EE. UU. */
     var fuelTankL by float(PrefKeys.FUEL_TANK_L, 0f)
+
+    /** Lo juntado para el rendimiento de la autonomía ([com.irvingguerra.litedash.feature.obd.RangeAverage]). */
+    var rangeKm by float(PrefKeys.RANGE_KM, 0f)
+    var rangeLiters by float(PrefKeys.RANGE_LITERS, 0f)
 
     /** Cilindrada del motor en litros (0 = sin escribir): para estimar el consumo en autos sin sensor de flujo de aire. */
     var engineLiters by float(PrefKeys.ENGINE_LITERS, 0f)

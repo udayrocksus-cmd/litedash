@@ -602,7 +602,7 @@
     <string name="intro_no_image">没有图片时，LiteDash 标志会自行拼出。</string>
     <string name="unit_kml">km/L</string>
     <string name="tile_gauge">仪表</string>
-    <string name="tile_gauge_help">通过 OBD 读取的车辆数据：转速、发动机温度、燃油、电瓶、油耗、增压、节气门、机油或燃油流量</string>
+    <string name="tile_gauge_help">通过 OBD：转速、温度、燃油、续航里程、电压、油耗、增压等</string>
     <string name="gauge_pick">点按选择要显示的内容</string>
     <string name="gauge_unsupported">你的车不报告此项</string>
     <string name="speed_title">车速</string>
@@ -630,6 +630,10 @@
     <string name="gauge_throttle_tag">踏板</string>
     <string name="gauge_oil">机油温度</string>
     <string name="gauge_oil_tag">机油</string>
+    <string name="gauge_range">续航里程</string>
+    <string name="gauge_range_tag">续航</string>
+    <string name="gauge_range_help">按最近 200 公里的油耗计算，剩余燃油还能行驶多远。行驶几公里后才会显示第一个数字。需要填写油箱容量：检修 → 适配器 → 燃油，单位为升或加仑。</string>
+    <string name="gauge_range_no_tank">未填油箱容量</string>
     <string name="gauge_fuel_rate">燃油流量</string>
     <string name="gauge_fuel_rate_tag">瞬时</string>
     <string name="sensor_fuel_trim_short">燃油修正（短期）</string>
@@ -934,9 +938,6 @@
     <string name="tires_alerts_help">即使不在屏幕上也会读取轮胎数据，确保及时提醒</string>
     <string name="tires_on_home">在主屏幕上</string>
     <string name="tires_tile_hint">也可以在“设置 → 主屏幕和外观 → 主屏幕”或布置主屏幕时添加轮胎小组件</string>
-    <string name="tires_car_tap">点按车辆时</string>
-    <string name="tires_car_tap_big">放大显示</string>
-    <string name="tires_car_tap_tires">显示轮胎</string>
     <string name="tires_on_car">在车辆上</string>
     <string name="tires_on_car_wheels">在车轮上</string>
     <string name="tires_on_car_corners">在角落</string>
@@ -1063,6 +1064,7 @@
     <string name="service_distance_since">自上次保养以来的里程</string>
     <string name="service_distance_due">该保养了（里程）</string>
     <string name="service_distance_done_question">将保养标记为已完成？距下次保养的里程将重新开始计算。</string>
+    <string name="weather_offline">无网络,无法获取天气</string>
     <string name="welcome_basics_title">基本权限</string>
     <string name="welcome_basics">允许这些权限后，地图和音乐从第一天起就能使用。你也可以稍后在设置中允许。</string>
     <string name="welcome_location_help">用于地图、车速和天气。</string>
@@ -1071,4 +1073,28 @@
     <string name="speed_correction">车速表校正</string>
     <string name="speed_correction_help">只改变你看到的数字，使其与汽车仪表盘一致。</string>
     <string name="speed_correction_value">%1$s%%</string>
+    <string name="own_title">自定义读数</string>
+    <string name="own_help">适合知道某项读数代码的用户：车辆能提供该读数，但 LiteDash 没有收录。只发送读取请求；“测试”会显示车辆的应答。</string>
+    <string name="own_add">添加读数</string>
+    <string name="own_name">名称</string>
+    <string name="own_command">代码（如 22F40D）</string>
+    <string name="own_formula">公式（如 A-40）</string>
+    <string name="own_unit">单位</string>
+    <string name="own_test">测试</string>
+    <string name="own_bad_command">无法发送此代码：仅限读取请求（以 01, 09, 21 或 22 开头）。</string>
+    <string name="own_bad_formula">无法识别公式。请用 A, B, C… 表示应答中的字节。</string>
+    <string name="own_testing">正在询问车辆…</string>
+    <string name="own_result">%1$s · %2$s</string>
+    <string name="own_no_value">车辆已应答，但公式得不出数字：%1$s</string>
+    <string name="own_rejected">车辆拒绝了此代码（%1$s）</string>
+    <string name="own_silent">车辆没有应答（%1$s）</string>
+    <string name="own_unavailable">无法询问：请检查 OBD 诊断是否仍已连接。</string>
+    <string name="own_remove_question">删除“%1$s”？</string>
+    <string name="cameras">摄像头</string>
+    <string name="camera_help">实时查看车机的摄像头。不会录制或保存任何内容。</string>
+    <string name="camera_allow">允许摄像头</string>
+    <string name="camera_none">此车机不向应用开放摄像头。</string>
+    <string name="camera_n">摄像头 %1$d</string>
+    <string name="camera_turn">旋转</string>
+    <string name="camera_failed">无法打开。其他应用正在使用，或没有信号。</string>
 </resources>

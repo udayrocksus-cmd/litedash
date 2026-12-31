@@ -78,7 +78,7 @@ internal fun MusicRepository.play(lens: Lens, onIdle: () -> Unit = {}) {
             session = session,
             silent = silent,
         ),
-    ).withButtons(this, pkg, lens)
+    ).withButtons(this, pkg, lens, PLAY_ACTIONS)
     if (!radioLens && s?.phone != true && throughFactoryBluetooth(pkg, lens, Command.PLAY)) {
         quietRadio(pkg)
         lens.assume(pkg ?: return, true)
@@ -132,8 +132,11 @@ internal fun MusicRepository.play(lens: Lens, onIdle: () -> Unit = {}) {
     if (plan.wake && via != Channel.PROFILE && via != Channel.OPEN) armWake(lens, pkg, opensAfterWake(plan, via, sourceOf(pkg)))
 }
 
-/** Pausa en [lens] ([pausePlan]). Sin a quién, nada (nunca despierta otra cosa). */
-internal fun MusicRepository.pause(lens: Lens) {
+/**
+ * Pausa en [lens] ([pausePlan]). Sin a quién, nada (nunca despierta otra cosa). [automatic]: no la pidió la persona
+ * (se cambió de método).
+ */
+internal fun MusicRepository.pause(lens: Lens, automatic: Boolean = false) {
     val radioLens = lens === radio
     val s = lens.song
     if (radioLens) {
@@ -158,7 +161,14 @@ internal fun MusicRepository.pause(lens: Lens) {
             profile = factoryFor(lens) != null,
             silent = silentFor(pkg, lens),
         ),
-    ).withButtons(this, pkg, lens)
+    ).withButtons(this, pkg, lens, PLAY_ACTIONS)
+    // Sus botones alternan: una pausa a lo que ya está en pausa lo prendería.
+    val path = factoryButtons.pathOf(pkg).takeIf { Channel.FACTORY in plan.route }
+    if (pkg != null && path != null && !pauseByButtons(path, musicActive(), hasPermission() && othersPlaying(listOf(pkg)), automatic)) {
+        trace("botones de $pkg: no consta que suene, no se manda pausa")
+        lens.assume(pkg, false)
+        return
+    }
     if (!radioLens && pkg in BluetoothAvrcp.ANDROID_PACKAGES) heardWithoutInput = btApplied == null && musicActive()
     val via = deliver(pkg, lens, Command.PAUSE, plan.route)
     if (pkg != null && !isOwn(pkg) && (via == Channel.FACTORY || via == Channel.RECEIVER || via == Channel.SESSION_KEY || via == Channel.SYSTEM)) lens.assume(pkg, false)
@@ -182,7 +192,7 @@ internal fun MusicRepository.skip(lens: Lens, forward: Boolean) {
             profile = factoryFor(lens) != null,
             silent = silentFor(pkg, lens),
         ),
-    ).withButtons(this, pkg, lens)
+    ).withButtons(this, pkg, lens, action)
     deliver(pkg, lens, if (forward) Command.NEXT else Command.PREVIOUS, plan.route)
 }
 
@@ -191,8 +201,8 @@ internal fun MusicRepository.skip(lens: Lens, forward: Boolean) {
  * se mandó por ahí.
  * - FYT: por el módulo Bluetooth de `com.syu.ms` ([FytBluetoothLink]), si está conectado (play/pausa solo sabiendo si suena).
  * - NWD: por su servicio de Bluetooth ([NwdBluetoothLink]).
- * - TopWay con `com.tw.bt` (#68): como tecla al MCU ([TopWayBluetoothKeys]), solo si la pieza ya muestra su canción (su
- *   sesión no atiende órdenes); sin canción sigue como antes (reporte E48170).
+ * - TopWay con `com.tw.bt` (#68): como tecla al MCU ([TopWayBluetoothKeys]), solo si la pieza ya muestra su canción o su
+ *   sesión trae título (no atiende órdenes); sin nada sigue como antes (reporte E48170).
  * - QF: por el aviso que escucha su app ([QfBluetoothLink]).
  * - Microntek con `com.microntek.btmusic`: por los avisos de su widget ([MicrontekBluetoothLink]).
  */
@@ -218,20 +228,31 @@ private fun MusicRepository.throughFactoryBluetooth(pkg: String?, lens: Lens, co
         trace("${command.label} $pkg: aviso bluetooth microntek")
         return true
     }
-    if (pkg == HeadUnit.TOPWAY_BLUETOOTH && lens.song != null && topWayKeys.usable) {
+    // Su sesión con los textos de relleno ([songTexts]) no se muestra como canción, pero los botones siguen yendo por aquí.
+    if (pkg == HeadUnit.TOPWAY_BLUETOOTH && (lens.song != null || lens.controller?.titledBy(pkg) == true) && topWayKeys.usable) {
         topWayKeys.send(command)
         return true
     }
     return false
 }
 
-/** El plan con los botones propios de la música de fábrica primero, si [pkg] los tiene ([FactoryMusicButtons]); la radio nunca. */
-private fun Plan.withButtons(repo: MusicRepository, pkg: String?, lens: Lens): Plan =
-    if (lens !== repo.radio && repo.factoryButtons.pathOf(pkg) != null) withFactoryButtons(this) else this
+/**
+ * El plan con los botones propios de la música de fábrica primero, si [pkg] los tiene y no hay otra vía
+ * ([needsFactoryButtons]); la radio nunca. [action]: lo que su sesión tendría que anunciar para obedecer la orden.
+ */
+private fun Plan.withButtons(repo: MusicRepository, pkg: String?, lens: Lens, action: Long): Plan {
+    if (lens === repo.radio || repo.factoryButtons.pathOf(pkg) == null) return this
+    val session = (pkg?.let { repo.sessionOf(it, lens) }?.playbackState?.actions ?: 0L) and action != 0L
+    return if (needsFactoryButtons(session, repo.keyReceiver(pkg) != null)) withFactoryButtons(this) else this
+}
 
 /** Una orden a la música de fábrica [pkg] por sus botones. El play alterna: si ya suena no se manda (la pausaría). */
 private fun MusicRepository.throughButtons(pkg: String, lens: Lens, command: Command): Boolean {
-    if (command == Command.PLAY && factoryMusicSounds(sessionOf(pkg, lens)?.busy() == true, musicActive(), othersPlaying(listOf(pkg)), hasPermission())) {
+    // Con el método App los avisos del Bluetooth no llegan a la pieza ([musicHears]): se le pregunta también a su módulo.
+    fun phone() = phonePlaying() || fytReady && fytBluetooth?.sounding == true
+    if (command == Command.PLAY &&
+        factoryMusicSounds(sessionOf(pkg, lens)?.busy() == true, musicActive(), othersPlaying(listOf(pkg)), hasPermission(), phone())
+    ) {
         trace("botones de $pkg: ya suena, no se manda play")
         return true
     }

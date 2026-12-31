@@ -607,7 +607,7 @@
     <string name="intro_no_image">Görsel yoksa LiteDash logosu kendiliğinden oluşur.</string>
     <string name="unit_kml">km/L</string>
     <string name="tile_gauge">Gösterge</string>
-    <string name="tile_gauge_help">OBD üzerinden bir araba değeri: devir, motor sıcaklığı, yakıt, akü, tüketim, turbo, gaz, yağ veya yakıt debisi</string>
+    <string name="tile_gauge_help">OBD ile: devir, sıcaklık, yakıt, menzil, voltaj, tüketim, turbo ve fazlası</string>
     <string name="gauge_pick">Ne gösterileceğini seçmek için dokunun</string>
     <string name="gauge_unsupported">Arabanız bunu bildirmiyor</string>
     <string name="speed_title">Hız</string>
@@ -635,6 +635,10 @@
     <string name="gauge_throttle_tag">PEDAL</string>
     <string name="gauge_oil">Yağ sıcaklığı</string>
     <string name="gauge_oil_tag">YAĞ</string>
+    <string name="gauge_range">Menzil</string>
+    <string name="gauge_range_tag">MENZİL</string>
+    <string name="gauge_range_help">Son 200 km’deki tüketiminizle kalan yakıtın sizi ne kadar götüreceği. İlk sayının çıkması birkaç kilometre sürer. Depo hacmi gerekir: Atölye → Adaptör → Yakıt, litre veya galon olarak.</string>
+    <string name="gauge_range_no_tank">Depo hacmi eksik</string>
     <string name="gauge_fuel_rate">Yakıt debisi</string>
     <string name="gauge_fuel_rate_tag">ŞİMDİ</string>
     <string name="sensor_fuel_trim_short">Yakıt düzeltmesi (kısa vadeli)</string>
@@ -942,9 +946,6 @@
     <string name="tires_alerts_help">Lastikler ekranda değilken bile okunur, böylece zamanında uyarılırsınız</string>
     <string name="tires_on_home">Ana ekranda</string>
     <string name="tires_tile_hint">Lastikler widget’ı Ayarlar → Ana ekran ve görünüm → Ana ekran’dan veya ana ekranı düzenlerken de eklenebilir</string>
-    <string name="tires_car_tap">Arabaya dokununca</string>
-    <string name="tires_car_tap_big">Büyük göster</string>
-    <string name="tires_car_tap_tires">Lastiklerini göster</string>
     <string name="tires_on_car">Arabada</string>
     <string name="tires_on_car_wheels">Tekerleklerde</string>
     <string name="tires_on_car_corners">Köşelerde</string>
@@ -1072,6 +1073,7 @@
     <string name="service_distance_since">Son servisten bu yana kat edilen</string>
     <string name="service_distance_due">Servis zamanı (kilometre)</string>
     <string name="service_distance_done_question">Servis yapıldı olarak işaretlensin mi? Sonrakine kalan mesafe sıfırdan başlar.</string>
+    <string name="weather_offline">Hava durumu için internet yok</string>
     <string name="welcome_basics_title">Temel izinler</string>
     <string name="welcome_basics">Bunlarla harita ve müzik ilk günden çalışır. Daha sonra Ayarlar’dan da izin verebilirsiniz.</string>
     <string name="welcome_location_help">Harita, hızınız ve hava durumu için.</string>
@@ -1080,4 +1082,28 @@
     <string name="speed_correction">Hız göstergesi düzeltmesi</string>
     <string name="speed_correction_help">Yalnızca gördüğünüz sayıyı değiştirir, böylece aracınızın göstergesiyle eşleşir.</string>
     <string name="speed_correction_value">%1$s%%</string>
+    <string name="own_title">Kendi değerleriniz</string>
+    <string name="own_help">Arabasının verdiği ama LiteDash’te olmayan bir değerin kodunu bilenler için. Yalnızca okuma istekleri gönderilir; “Test et” arabanın ne yanıt verdiğini gösterir.</string>
+    <string name="own_add">Değer ekle</string>
+    <string name="own_name">Ad</string>
+    <string name="own_command">Kod (örn. 22F40D)</string>
+    <string name="own_formula">Formül (örn. A-40)</string>
+    <string name="own_unit">Birim</string>
+    <string name="own_test">Test et</string>
+    <string name="own_bad_command">Bu kod gönderilemez: yalnızca okuma istekleri (01, 09, 21 veya 22 ile başlar).</string>
+    <string name="own_bad_formula">Formül anlaşılamadı. Yanıtın baytları için A, B, C… kullanın.</string>
+    <string name="own_testing">Arabaya soruluyor…</string>
+    <string name="own_result">%1$s · %2$s</string>
+    <string name="own_no_value">Araba yanıt verdi ama formül bir sayı vermiyor: %1$s</string>
+    <string name="own_rejected">Araba bu kodu reddetti (%1$s)</string>
+    <string name="own_silent">Araba yanıt vermedi (%1$s)</string>
+    <string name="own_unavailable">Sorulamadı: tarayıcının hâlâ bağlı olduğunu kontrol edin.</string>
+    <string name="own_remove_question">“%1$s” kaldırılsın mı?</string>
+    <string name="cameras">Kameralar</string>
+    <string name="camera_help">Ünitenizin kameralarını canlı izleyin. Hiçbir şey kaydedilmez veya saklanmaz.</string>
+    <string name="camera_allow">Kameraya izin ver</string>
+    <string name="camera_none">Bu ünite kameraları uygulamalara açmıyor.</string>
+    <string name="camera_n">Kamera %1$d</string>
+    <string name="camera_turn">Döndür</string>
+    <string name="camera_failed">Açılamadı. Başka bir uygulama kullanıyor veya sinyal yok.</string>
 </resources>

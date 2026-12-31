@@ -326,6 +326,7 @@
     <string name="tile_weather">Weather</string>
     <string name="tap_to_enable">Tap to turn it on</string>
     <string name="weather_loading">Getting the weather…</string>
+    <string name="weather_offline">No internet for weather</string>
     <string name="tile_weather_help">Today and the next days · asks for your approximate location when turned on</string>
     <string name="weather_clear">Clear</string>
     <string name="weather_partly">Partly cloudy</string>
@@ -640,7 +641,7 @@
     <string name="intro_no_image">Without an image, the LiteDash logo builds itself.</string>
     <string name="unit_kml">km/L</string>
     <string name="tile_gauge">Gauge</string>
-    <string name="tile_gauge_help">A car reading over OBD: rpm, engine temperature, fuel, battery, economy, boost, throttle, oil or fuel rate</string>
+    <string name="tile_gauge_help">By OBD: rpm, temperature, fuel, range, battery voltage, economy, boost and more</string>
     <string name="gauge_pick">Tap to choose what to show</string>
     <string name="gauge_unsupported">Your car doesn\'t report this</string>
     <string name="speed_title">Speed</string>
@@ -668,6 +669,10 @@
     <string name="gauge_throttle_tag">PEDAL</string>
     <string name="gauge_oil">Oil temp</string>
     <string name="gauge_oil_tag">OIL</string>
+    <string name="gauge_range">Range</string>
+    <string name="gauge_range_tag">RANGE</string>
+    <string name="gauge_range_help">How far the fuel you have left will take you, at your economy over the last 125 miles. It takes a few miles to show the first number. Needs your tank size: Workshop → Adapter → Fuel, in liters or gallons.</string>
+    <string name="gauge_range_no_tank">Tank size missing</string>
     <string name="gauge_fuel_rate">Fuel rate</string>
     <string name="gauge_fuel_rate_tag">NOW</string>
     <string name="sensor_fuel_trim_short">Fuel trim (short term)</string>
@@ -863,6 +868,13 @@
         <item quantity="other">%1$d of %2$d monitors ready</item>
     </plurals>
     <string name="health_mil">Check engine light is on</string>
+    <string name="cameras">Cameras</string>
+    <string name="camera_help">Watch your head unit\'s cameras live. Nothing is recorded or saved.</string>
+    <string name="camera_allow">Allow camera</string>
+    <string name="camera_none">This head unit doesn\'t expose cameras to apps.</string>
+    <string name="camera_n">Camera %1$d</string>
+    <string name="camera_turn">Rotate</string>
+    <string name="camera_failed">Couldn\'t open it. Another app is using it or it has no signal.</string>
     <string name="tires">Tires</string>
     <string name="tile_tires">Tires</string>
     <string name="tile_tires_help">Pressure of your four tires; a tap shows them big</string>
@@ -966,9 +978,6 @@
     <string name="tires_alerts_help">Tires are read even when not on screen, so you are warned in time</string>
     <string name="tires_on_home">On the home screen</string>
     <string name="tires_tile_hint">The Tires widget can also be added in Settings → Home &amp; look → Home or while arranging your home</string>
-    <string name="tires_car_tap">Tapping the car</string>
-    <string name="tires_car_tap_big">Show it big</string>
-    <string name="tires_car_tap_tires">Show its tires</string>
     <string name="tires_on_car">On the car</string>
     <string name="tires_on_car_help">Changes all your widgets with the car, including ones you changed separately</string>
     <string name="tires_on_car_wheels">On the wheels</string>
@@ -1082,4 +1091,21 @@
     <string name="service_distance_since">Driven since the last service</string>
     <string name="service_distance_due">Service is due (mileage)</string>
     <string name="service_distance_done_question">Mark the service as done? The distance to the next one starts over.</string>
+    <string name="own_title">Your own readings</string>
+    <string name="own_help">For those who know the code of a reading their car gives and LiteDash doesn\'t include. Only read requests are sent; “Test” shows what the car answers.</string>
+    <string name="own_add">Add reading</string>
+    <string name="own_name">Name</string>
+    <string name="own_command">Code (e.g. 22F40D)</string>
+    <string name="own_formula">Formula (e.g. A-40)</string>
+    <string name="own_unit">Unit</string>
+    <string name="own_test">Test</string>
+    <string name="own_bad_command">That code can\'t be sent: read requests only (they start with 01, 09, 21 or 22).</string>
+    <string name="own_bad_formula">Can\'t read the formula. Use A, B, C… for the bytes of the answer.</string>
+    <string name="own_testing">Asking the car…</string>
+    <string name="own_result">%1$s · %2$s</string>
+    <string name="own_no_value">The car answered, but the formula gives no number: %1$s</string>
+    <string name="own_rejected">The car rejected that code (%1$s)</string>
+    <string name="own_silent">The car didn\'t answer (%1$s)</string>
+    <string name="own_unavailable">Couldn\'t ask: check that the scanner is still connected.</string>
+    <string name="own_remove_question">Remove “%1$s”?</string>
 </resources>

@@ -22,16 +22,28 @@ class TWUtil(type: Int) {
                 lights = now
                 send(0x204, now, 0)
             }
+            val heard = readVolume()
+            if (heard != volume) {
+                volume = heard
+                heard.split('/').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 }?.let { send(0x203, it[0], it[1]) }
+            }
             handler?.postDelayed(this, 1000)
         }
     }
+
+    private var volume = ""
+
+    /** La perilla de mentiras: `adb shell setprop debug.litedash.volume 12/30` (nivel/máximo); avisa al cambiar. */
+    private fun readVolume(): String = runCatching {
+        Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, "debug.litedash.volume") as String
+    }.getOrDefault("")
 
     private fun readLights(): Int = runCatching {
         Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, "debug.litedash.lights") as String
     }.getOrNull()?.toIntOrNull() ?: 0
 
     fun open(codes: ShortArray): Int {
-        listensToLights = 0x204.toShort() in codes
+        listensToLights = 0x204.toShort() in codes || 0x203.toShort() in codes
         return 0
     }
 

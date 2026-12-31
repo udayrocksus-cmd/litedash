@@ -203,8 +203,10 @@ class ObdRepository(private val context: Context, private val bus: VehicleBus) {
         private set(t) {
             val changed = t != savedTarget
             savedTarget = t
+            // Los datos propios los escribió el usuario: no se van con el adaptador.
+            val own = prefs.getString(KEY_OWN_PIDS, null)
             prefs.edit().apply {
-                if (t == null) clear() else putString(KEY_TYPE, t.key)
+                if (t == null) clear().putString(KEY_OWN_PIDS, own) else putString(KEY_TYPE, t.key)
                 // Otro adaptador: el cable que contestó antes ya no cuenta.
                 if (changed) remove(KEY_USB_DEVICE)
                 when (t) {
@@ -653,11 +655,28 @@ class ObdRepository(private val context: Context, private val bus: VehicleBus) {
     /** Olvida el adaptador guardado (para elegir otro). */
     fun forget() {
         disconnect()
-        // Sin adaptador guardado (se borra su archivo con la receta de llantas y el socket recordado): otro auto empieza de cero.
+        // Sin adaptador guardado (se borran la receta de llantas y el socket recordado; los datos propios se quedan): otro auto empieza de cero.
         target = null
         attempting = null
         tireProfile = null
+        tireLog.clear()
         needsLocalNetwork = false
+    }
+
+    /** Los datos propios guardados (ver [OwnPid]); lo que ya no pase la revisión se descarta al leer. */
+    var ownPids by mutableStateOf(decodeOwnPids(prefs.getString(KEY_OWN_PIDS, null)))
+        private set
+
+    fun saveOwnPids(list: List<OwnPid>) {
+        ownPids = list.filter { ownProblem(it) == null }.take(OWN_PIDS_MAX)
+        prefs.edit().putString(KEY_OWN_PIDS, encodeOwnPids(ownPids)).apply()
+    }
+
+    /** Una sola pregunta al auto con [p], revisada otra vez justo antes de mandarla. No guarda nada. */
+    suspend fun testOwn(p: OwnPid): OwnResult {
+        val command = ownCommand(p.command)
+        if (command == null || ownProblem(p) != null) return OwnResult.Unavailable
+        return withElm("dato propio $command") { e -> e.own(p, command, OWN_TIMEOUT_MS) } ?: OwnResult.Unavailable
     }
 
     /** El último reporte del motor que se leyó (la pieza Taller y Salud lo muestran sin volver a leer). */
@@ -698,6 +717,15 @@ class ObdRepository(private val context: Context, private val bus: VehicleBus) {
         note("$what sin respuesta")
         e.resync()
         null
+    }
+
+    /** Qué contestó cada receta de llantas en la última búsqueda (para el reporte; sigue ahí al desconectar). */
+    private val tireLog = TireSearchLog()
+
+    private fun describeTires(): String {
+        val s = tires
+        val next = s?.let { nextTireSearchMs(it.searches, SystemClock.elapsedRealtime() - it.lastSearch, answered = it.candidate != null) }
+        return tireLog.describe(s?.vin ?: lastReport?.vin, next)
     }
 
     /** La receta de llantas que dio presiones con este auto (se guarda: la próxima vez se pregunta directo). */
@@ -742,7 +770,10 @@ class ObdRepository(private val context: Context, private val bus: VehicleBus) {
         val s = tires?.takeIf { state == ObdState.ON } ?: return FactoryTires.NotConnected
         val can = s.can ?: (withElm("ATDPN", s.elm) { canEngine(it.command("ATDPN").firstOrNull().also { d -> s.dpn = d }) } ?: return FactoryTires.NotConnected)
             .also { s.can = it }
-        if (!can) return FactoryTires.Unsupported
+        if (!can) {
+            tireLog.skipAll("non-CAN, ATDPN=${s.dpn ?: "-"}")
+            return FactoryTires.Unsupported
+        }
         // Con el motor en 29 bits (D#93, Renegade) solo valen las recetas de otra red.
         val wide = wideEngine(s.dpn)
         // La receta guardada solo si se puede en este auto (las de otra red, con su VIN; sin VIN aún, a la búsqueda).
@@ -755,6 +786,8 @@ class ObdRepository(private val context: Context, private val bus: VehicleBus) {
         s.lastSearch = now
         val vin = (s.vin ?: lastReport?.vin ?: withElm("VIN", s.elm) { optional("VIN", it) { it.vin() } })?.also { s.vin = it; noteVin(it) }
         val recipes = ordered(vin, bodyNetwork, wide)
+        tireLog.begin(s.searches, vin, keep = known?.id)
+        for (p in TireProfiles) p.skipReason(vin, bodyNetwork, wide)?.let { tireLog.note(p.id, it) }
         // En 29 bits y sin receta para este auto: no la da, y ya no se busca más en esta conexión (prender la red
         // de carrocería reinicia la cuenta). Sin VIN todavía no se sabe qué auto es: cuenta como búsqueda fallida.
         if (wide && recipes.isEmpty()) return wideWithoutRecipe(vin != null, s.searches).also { if (vin != null) s.searches = ObdTiming.TIRE_SEARCHES }
@@ -787,7 +820,7 @@ class ObdRepository(private val context: Context, private val bus: VehicleBus) {
      * encendido regresan 0 o FF).
      */
     private suspend fun readTires(s: TireSession, p: TireProfile): FactoryTires.Values? {
-        val replies = withElm(p.id, s.elm) { it.module(p.setup, p.requests, restoreFor(p, s.dpn), strict = p.otherBus) } ?: return null
+        val replies = withElm(p.id, s.elm) { askRecipe(it, p, s.dpn, tireLog) } ?: return null
         if (replies.size < p.requests.size || replies.any { it == null }) return null
         return p.decode(replies.filterNotNull()).copy(profile = p.id)
     }
@@ -795,7 +828,7 @@ class ObdRepository(private val context: Context, private val bus: VehicleBus) {
     /** Borra los códigos (el Taller pide confirmar antes con una alerta). */
     suspend fun clearCodes(): Boolean = withElm("borrar códigos") { it.clearCodes() } ?: false
 
-    /** Para los reportes: estado, adaptador, protocolo, qué datos da el auto, su primera respuesta y los últimos fallos. */
+    /** Para los reportes: estado, adaptador, protocolo, qué datos da el auto, su primera respuesta, las recetas de llantas y los últimos fallos. */
     suspend fun describe(): String {
         val protocol = withElm("ATDPN") { it.command("ATDPN").firstOrNull() } ?: "-"
         val pids = supported.sorted().joinToString(" ") { "%02X".format(it) }
@@ -807,7 +840,7 @@ class ObdRepository(private val context: Context, private val bus: VehicleBus) {
             "error=$error, conectó en el intento=$connectedOnAttempt, reintentos=$retries, se mantiene=${if (kept) "sí" else "no"}, " +
             "bluetooth de Android=${context.getSystemService(BluetoothManager::class.java)?.adapter?.state ?: "no hay"} (12 = encendido), " +
             "socket=${(target as? ObdTarget.Bluetooth)?.let(::rememberedSocket)?.key ?: "-"}, " +
-            "apagones del bluetooth (10 min)=${synchronized(bluetoothOffs) { bluetoothOffs.count { SystemClock.elapsedRealtime() - it < ObdTiming.FLAKY_WINDOW_MS } }}, eventos=$log"
+            "apagones del bluetooth (10 min)=${synchronized(bluetoothOffs) { bluetoothOffs.count { SystemClock.elapsedRealtime() - it < ObdTiming.FLAKY_WINDOW_MS } }}, llantas de fábrica: ${describeTires()}, eventos=$log"
     }
 
     /**
@@ -1055,6 +1088,10 @@ class ObdRepository(private val context: Context, private val bus: VehicleBus) {
         /** Archivo de ajustes (la app lo escucha para ofrecer LiteDash al conectar el cable). */
         const val PREFS = "obd"
         private const val KEY_TYPE = "type"
+        private const val KEY_OWN_PIDS = "own_pids"
+
+        /** Lo que se espera a un dato propio: una respuesta larga o de otro módulo tarda más que las del motor. */
+        private const val OWN_TIMEOUT_MS = 5_000L
         private const val KEY_BT_SOCKET = "bt_socket"
         /** El `deviceName` del último cable que contestó como ELM327 (Llantas no lo toma). */
         private const val KEY_USB_DEVICE = "usb_device"

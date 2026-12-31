@@ -617,7 +617,7 @@
     <string name="intro_no_image">Bez obrazu składa się logo LiteDash.</string>
     <string name="unit_kml">km/l</string>
     <string name="tile_gauge">Wskaźnik</string>
-    <string name="tile_gauge_help">Odczyt z auta przez OBD: obroty, temperatura silnika, paliwo, akumulator, spalanie, doładowanie, przepustnica, olej lub zużycie paliwa</string>
+    <string name="tile_gauge_help">Przez OBD: obroty, temperatura, paliwo, zasięg, napięcie, spalanie itd.</string>
     <string name="gauge_pick">Dotknij, aby wybrać, co pokazać</string>
     <string name="gauge_unsupported">Twoje auto tego nie zgłasza</string>
     <string name="speed_title">Prędkość</string>
@@ -645,6 +645,10 @@
     <string name="gauge_throttle_tag">PEDAŁ</string>
     <string name="gauge_oil">Temp. oleju</string>
     <string name="gauge_oil_tag">OLEJ</string>
+    <string name="gauge_range">Zasięg</string>
+    <string name="gauge_range_tag">ZASIĘG</string>
+    <string name="gauge_range_help">Ile przejedziesz na pozostałym paliwie przy spalaniu z ostatnich 200 km. Pierwsza liczba pojawi się po kilku kilometrach. Wymaga pojemności zbiornika: Warsztat → Adapter → Paliwo, w litrach lub galonach.</string>
+    <string name="gauge_range_no_tank">Brak pojemności baku</string>
     <string name="gauge_fuel_rate">Zużycie paliwa</string>
     <string name="gauge_fuel_rate_tag">TERAZ</string>
     <string name="sensor_fuel_trim_short">Korekta paliwa (krótkoterminowa)</string>
@@ -958,9 +962,6 @@
     <string name="tires_alerts_help">Opony są odczytywane, nawet gdy nie są na ekranie, by ostrzec Cię na czas</string>
     <string name="tires_on_home">Na ekranie głównym</string>
     <string name="tires_tile_hint">Widżet Opony możesz też dodać w Ustawienia → Ekran i wygląd → Ekran główny lub przy urządzaniu ekranu</string>
-    <string name="tires_car_tap">Dotknięcie auta</string>
-    <string name="tires_car_tap_big">Pokazuje je w dużym widoku</string>
-    <string name="tires_car_tap_tires">Pokazuje jego opony</string>
     <string name="tires_on_car">Na aucie</string>
     <string name="tires_on_car_wheels">Na kołach</string>
     <string name="tires_on_car_corners">W rogach</string>
@@ -1090,6 +1091,7 @@
     <string name="service_distance_since">Przejechane od ostatniego przeglądu</string>
     <string name="service_distance_due">Czas na przegląd (przebieg)</string>
     <string name="service_distance_done_question">Oznaczyć przegląd jako zrobiony? Dystans do następnego liczy się od nowa.</string>
+    <string name="weather_offline">Brak internetu dla pogody</string>
     <string name="welcome_basics_title">Podstawy</string>
     <string name="welcome_basics">Dzięki nim mapa i muzyka działają od pierwszego dnia. Możesz też zezwolić na nie później w Ustawieniach.</string>
     <string name="welcome_location_help">Dla mapy, twojej prędkości i pogody.</string>
@@ -1098,4 +1100,28 @@
     <string name="speed_correction">Korekta prędkościomierza</string>
     <string name="speed_correction_help">Zmienia tylko wyświetlaną liczbę, aby zgadzała się z deską rozdzielczą.</string>
     <string name="speed_correction_value">%1$s%%</string>
+    <string name="own_title">Własne odczyty</string>
+    <string name="own_help">Dla osób, które znają kod odczytu podawanego przez ich auto, a którego nie ma w LiteDash. Wysyłane są tylko zapytania odczytu; „Testuj” pokazuje, co odpowiada auto.</string>
+    <string name="own_add">Dodaj odczyt</string>
+    <string name="own_name">Nazwa</string>
+    <string name="own_command">Kod (np. 22F40D)</string>
+    <string name="own_formula">Wzór (np. A-40)</string>
+    <string name="own_unit">Jednostka</string>
+    <string name="own_test">Testuj</string>
+    <string name="own_bad_command">Tego kodu nie można wysłać: tylko zapytania odczytu (zaczynają się od 01, 09, 21 lub 22).</string>
+    <string name="own_bad_formula">Nie można zrozumieć wzoru. Użyj A, B, C… dla bajtów odpowiedzi.</string>
+    <string name="own_testing">Pytam auto…</string>
+    <string name="own_result">%1$s · %2$s</string>
+    <string name="own_no_value">Auto odpowiedziało, ale wzór nie daje liczby: %1$s</string>
+    <string name="own_rejected">Auto odrzuciło ten kod (%1$s)</string>
+    <string name="own_silent">Auto nie odpowiedziało (%1$s)</string>
+    <string name="own_unavailable">Nie udało się zapytać: sprawdź, czy skaner jest nadal połączony.</string>
+    <string name="own_remove_question">Usunąć „%1$s”?</string>
+    <string name="cameras">Kamery</string>
+    <string name="camera_help">Oglądaj na żywo obraz z kamer swojego radia. Nic nie jest nagrywane ani zapisywane.</string>
+    <string name="camera_allow">Zezwól na kamerę</string>
+    <string name="camera_none">To radio nie udostępnia kamer aplikacjom.</string>
+    <string name="camera_n">Kamera %1$d</string>
+    <string name="camera_turn">Obróć</string>
+    <string name="camera_failed">Nie udało się otworzyć. Kamery używa inna aplikacja albo nie ma sygnału.</string>
 </resources>

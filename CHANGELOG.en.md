@@ -3,6 +3,61 @@
 What people using LiteDash notice, in English. The full history (in Spanish) is in [CHANGELOG.md](CHANGELOG.md).
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions [SemVer](https://semver.org/).
 
+## [1.15.21] - 2026-12-31
+
+### Added
+- **Customize your car right on the big view:** tap your 3D car and "Customize" shows at the top. It opens the color, finish, spin and platform next to the car (below it on portrait screens), the same options as Settings → Your car, and you see the change right away.
+- **3D or Tires from the car:** with the Tires module, the big car and the tires view have "3D | Tires" at the top to switch between them. The one you leave is the one that opens next time.
+- **Card background on the Road widget:** like the 3D car. In arrange mode, tap the Road → gear → "Card background". Off by default.
+- **No GPS signal notice:** if the map has been looking for you for several minutes with everything in order, it suggests checking the antenna or moving to open sky.
+
+### Changed
+- The "Tapping the car" option in Settings → Tires is gone: you now pick it at the top of the big car. Your choice is kept.
+- The Gauge widget description mentions range and voltage.
+
+## [1.15.20] - 2026-12-30
+
+### Added
+- **Cameras (first step of the DVR):** a new module, off by default. In Settings → Modules → Cameras you can watch live the cameras your head unit has connected (reverse, DVR), pick one and rotate the picture. It doesn’t record yet.
+
+### Changed
+- **Problem report on TopWay units:** any report notes the last volume the radio announced, without opening "Day and night / headlights".
+
+### Fixed
+- **Map widget without location permission:** the "Allow location" button no longer overlaps Home and Work.
+- **Custom scanner readings:** they are kept when you switch adapters, and you’re told if the name, the code or the formula is missing.
+- **Music buttons on FYT and NWD units:** pause no longer starts the music when it was stopped.
+- Minor fixes from the weekly review.
+
+## [1.15.19] - 2026-12-30
+
+### Changed
+- **Problem report:** it now notes your head unit’s volume data, so the volume bar can match your radio’s. On TopWay units, the "Day and night / headlights" report also notes the radio’s volume while you turn the knob. Nothing changes in the sound.
+
+## [1.15.18] - 2026-12-30
+
+### Added
+- **Range:** a new reading for the Gauge widget and the top bar. It tells how far the fuel you have left will take you, at your economy over the last 125 miles. Needs the scanner and your tank size (Workshop → Adapter → Fuel).
+- **Song lyrics:** if there is a `.lrc` file with the same name next to your song, Music → Files shows the lyrics big and follows the song. Nothing is looked up online.
+- **Favorite songs:** in Music → Files every song has a star, and there is a "Favorites" tab.
+- **7-day forecast:** the weather widget shows up to six more days, as many as fit its size.
+- **Your own scanner readings:** in Workshop → Sensors you can add a reading with its code and formula and test what your car answers. Only read codes are sent.
+
+### Changed
+- **Speedometer without GPS signal:** if GPS goes 10 seconds without giving your position, you see "—" instead of the last speed. With a scanner nothing changes.
+
+## [1.15.17] - 2026-12-30
+
+### Added
+- **Gaode and Baidu as navigation apps** (units from China). And if the app you chose doesn't take the destination, it opens that app, never a different one.
+
+### Fixed
+- **Frozen map and speedometer on Android 9 or older:** if GPS stops giving your position, LiteDash asks for it again by itself.
+- **USB tire sensors:** if the receiver doesn't open when plugged in or at startup, LiteDash retries by itself, with no pop-ups.
+- **Weather without internet:** the saved forecast is no longer lost and the widget says "No internet for weather".
+- **TopWay Bluetooth:** "Unavailable" or "Unknown" no longer show up as the song.
+- The report carries more data about scanner tire pressure, GPS and the radio of TS units, to fix what is still missing.
+
 ## [1.15.16] - 2026-12-30
 
 ### Added

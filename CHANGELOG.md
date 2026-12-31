@@ -4,6 +4,61 @@ Todos los cambios que nota quien usa LiteDash. Formato
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versiones
 [SemVer](https://semver.org/lang/es/).
 
+## [1.15.21] - 2026-12-31
+
+### Agregado
+- **El auto en grande se personaliza ahí mismo:** al tocar tu auto 3D, arriba sale «Personalizar». Abre al lado (abajo, con la pantalla de pie) el color, el acabado, el giro y la plataforma, los mismos de Ajustes → Tu auto, y ves el cambio al momento.
+- **3D o Llantas desde el auto:** con el módulo Llantas, el auto en grande y la vista de llantas llevan arriba «3D | Llantas» para pasar de una a otra. La que dejes es la que abre la próxima vez.
+- **Fondo de tarjeta en el widget Carretera:** igual que en el auto 3D. En modo acomodar, toca la Carretera → engrane → «Fondo de tarjeta». Apagado de fábrica.
+- **Aviso de GPS sin señal:** si el mapa lleva varios minutos buscándote con todo en orden, sugiere revisar la antena o salir a cielo abierto.
+
+### Cambiado
+- La opción «Al tocar el auto» de Ajustes → Llantas se fue: ahora se elige arriba del auto en grande. Tu elección se conserva.
+- La descripción del widget Medidor nombra la autonomía y el voltaje.
+
+## [1.15.20] - 2026-12-30
+
+### Agregado
+- **Cámaras (primer paso del DVR):** módulo nuevo, apagado de fábrica. En Ajustes → Módulos → Cámaras puedes ver en vivo las cámaras que tu pantalla tiene conectadas (reversa, DVR), elegir cuál y girar la imagen. Todavía no graba.
+
+### Cambiado
+- **Reporte de problemas en pantallas TopWay:** cualquier reporte anota el último volumen que avisó la radio, sin entrar a «Día y noche / faros».
+
+### Corregido
+- **Widget Mapa sin permiso de ubicación:** el botón «Permitir ubicación» ya no se encima con Casa y Trabajo.
+- **Datos propios del escáner:** se conservan al cambiar de adaptador y avisa si falta el nombre, el código o la fórmula.
+- **Botones de música en pantallas FYT y NWD:** la pausa ya no arranca la música cuando estaba detenida.
+- Arreglos menores de la revisión semanal.
+
+## [1.15.19] - 2026-12-30
+
+### Cambiado
+- **Reporte de problemas:** ahora anota los datos de volumen de tu pantalla, para que la barra de volumen pueda coincidir con la de tu radio. En pantallas TopWay, el reporte «Día y noche / faros» anota también el volumen de la radio mientras giras la perilla. Nada cambia en el sonido.
+
+## [1.15.18] - 2026-12-30
+
+### Agregado
+- **Autonomía:** dato nuevo para el widget Medidor y la barra de arriba. Dice cuánto te alcanza la gasolina, con tu rendimiento de los últimos 200 km. Necesita el escáner y el tamaño del tanque (Taller → Adaptador → Gasolina).
+- **Letra de la canción:** si junto a tu canción hay un archivo `.lrc` con el mismo nombre, Música → Archivos enseña la letra en grande y avanza con la canción. Nada se busca en internet.
+- **Canciones favoritas:** en Música → Archivos, cada canción tiene una estrella y hay una pestaña «Favoritas».
+- **Pronóstico de 7 días:** el widget del clima enseña hasta seis días más, los que quepan en su tamaño.
+- **Datos propios del escáner:** en Taller → Sensores puedes agregar una lectura con su código y su fórmula y probar qué contesta tu auto. Solo se mandan códigos de lectura.
+
+### Cambiado
+- **Velocímetro sin señal de GPS:** si el GPS lleva 10 segundos sin dar tu posición, se ve «—» en lugar de la última velocidad. Con escáner no cambia.
+
+## [1.15.17] - 2026-12-30
+
+### Agregado
+- **Gaode y Baidu como app de navegación** (pantallas de China). Y si la app que elegiste no acepta el destino, se abre ella misma, nunca otra.
+
+### Corregido
+- **Mapa y velocímetro congelados en Android 9 o anterior:** si el GPS deja de dar tu posición, LiteDash lo vuelve a pedir solo.
+- **Llantas por USB:** si el receptor no abre al enchufarlo o al encender, LiteDash lo reintenta solo, sin ventanas.
+- **Clima sin internet:** el pronóstico guardado ya no se pierde y el widget dice «Sin internet para el clima».
+- **Bluetooth de pantallas TopWay:** «Unavailable» o «Desconocido» ya no salen como si fueran la canción.
+- El reporte trae más datos de las llantas por el escáner, el GPS y la radio de pantallas TS, para arreglar lo que falta.
+
 ## [1.15.16] - 2026-12-30
 
 ### Agregado

@@ -602,7 +602,7 @@
     <string name="intro_no_image">画像がない場合は、LiteDash のロゴが組み上がります。</string>
     <string name="unit_kml">km/L</string>
     <string name="tile_gauge">メーター</string>
-    <string name="tile_gauge_help">OBD で読み取る車の値：回転数、エンジン温度、燃料、バッテリー、燃費、ブースト、スロットル、オイル、燃料消費率</string>
+    <string name="tile_gauge_help">OBD：回転数、温度、燃料、航続可能距離、電圧、燃費、ブーストなど</string>
     <string name="gauge_pick">タップして表示する値を選択</string>
     <string name="gauge_unsupported">この車は対応していません</string>
     <string name="speed_title">速度</string>
@@ -630,6 +630,10 @@
     <string name="gauge_throttle_tag">ペダル</string>
     <string name="gauge_oil">油温</string>
     <string name="gauge_oil_tag">オイル</string>
+    <string name="gauge_range">航続可能距離</string>
+    <string name="gauge_range_tag">航続</string>
+    <string name="gauge_range_help">直近 200 km の燃費で、残りの燃料であとどれだけ走れるかを示します。最初の数字が出るまで数キロかかります。タンク容量の入力が必要です：整備 → アダプタ → 燃料（リットルまたはガロン）。</string>
+    <string name="gauge_range_no_tank">タンク容量が未設定</string>
     <string name="gauge_fuel_rate">燃料消費率</string>
     <string name="gauge_fuel_rate_tag">現在</string>
     <string name="sensor_fuel_trim_short">燃料補正（短期）</string>
@@ -934,9 +938,6 @@
     <string name="tires_alerts_help">画面に表示していなくてもタイヤを読み取るため、早めに警告できます</string>
     <string name="tires_on_home">ホーム画面</string>
     <string name="tires_tile_hint">タイヤウィジェットは、設定 → ホームと外観 → ホーム、またはホームの編集中にも追加できます</string>
-    <string name="tires_car_tap">車をタップしたとき</string>
-    <string name="tires_car_tap_big">大きく表示</string>
-    <string name="tires_car_tap_tires">タイヤを表示</string>
     <string name="tires_on_car">車の上</string>
     <string name="tires_on_car_wheels">ホイールの位置</string>
     <string name="tires_on_car_corners">四隅</string>
@@ -1063,6 +1064,7 @@
     <string name="service_distance_since">前回の整備からの走行距離</string>
     <string name="service_distance_due">整備の時期です（走行距離）</string>
     <string name="service_distance_done_question">整備済みにしますか？次の整備までの距離が最初から数え直されます。</string>
+    <string name="weather_offline">天気を取得できません(オフライン)</string>
     <string name="welcome_basics_title">基本の設定</string>
     <string name="welcome_basics">これらを許可すると、地図と音楽が初日から使えます。あとで設定から許可することもできます。</string>
     <string name="welcome_location_help">地図、速度、天気に使います。</string>
@@ -1071,4 +1073,28 @@
     <string name="speed_correction">スピードメーターの補正</string>
     <string name="speed_correction_help">表示される数字だけを変え、車のメーターに合わせます。</string>
     <string name="speed_correction_value">%1$s%%</string>
+    <string name="own_title">自分で追加した値</string>
+    <string name="own_help">車が出していて LiteDash にはない値のコードを知っている方向けです。送信するのは読み取り要求だけです。「テスト」で車の応答を確認できます。</string>
+    <string name="own_add">値を追加</string>
+    <string name="own_name">名前</string>
+    <string name="own_command">コード（例：22F40D）</string>
+    <string name="own_formula">計算式（例：A-40）</string>
+    <string name="own_unit">単位</string>
+    <string name="own_test">テスト</string>
+    <string name="own_bad_command">このコードは送信できません。読み取り要求（01, 09, 21, 22 で始まるもの）のみ使えます。</string>
+    <string name="own_bad_formula">計算式を読み取れません。応答のバイトには A, B, C… を使ってください。</string>
+    <string name="own_testing">車に問い合わせ中…</string>
+    <string name="own_result">%1$s · %2$s</string>
+    <string name="own_no_value">車は応答しましたが、計算式の結果が数値になりません：%1$s</string>
+    <string name="own_rejected">車がこのコードを拒否しました（%1$s）</string>
+    <string name="own_silent">車が応答しませんでした（%1$s）</string>
+    <string name="own_unavailable">問い合わせできませんでした。スキャナーがまだ接続されているか確認してください。</string>
+    <string name="own_remove_question">「%1$s」を削除しますか？</string>
+    <string name="cameras">カメラ</string>
+    <string name="camera_help">ヘッドユニットのカメラをライブで見られます。録画も保存もしません。</string>
+    <string name="camera_allow">カメラを許可</string>
+    <string name="camera_none">このヘッドユニットでは、アプリからカメラを使えません。</string>
+    <string name="camera_n">カメラ %1$d</string>
+    <string name="camera_turn">回転</string>
+    <string name="camera_failed">開けませんでした。他のアプリが使用中か、信号がありません。</string>
 </resources>

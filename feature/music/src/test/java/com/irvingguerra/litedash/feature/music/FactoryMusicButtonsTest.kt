@@ -47,15 +47,38 @@ class FactoryMusicButtonsTest {
     }
 
     @Test
+    fun report68EAD2_buttonsOnlyWhenThereIsNoOtherWay() {
+        // El reporte: «receptor=no sesión=no».
+        assertTrue(needsFactoryButtons(session = false, receiver = false))
+        // Lo que ya servía sigue por donde iba.
+        assertFalse(needsFactoryButtons(session = true, receiver = false))
+        assertFalse(needsFactoryButtons(session = false, receiver = true))
+    }
+
+    @Test
+    fun report68EAD2_pauseIsNotSentIfItWouldStartTheMusic() {
+        // FYT: sin audio en Android, o si el audio es de otra app, ya está en pausa.
+        assertTrue(pauseByButtons(ButtonPath.SERVICE, audio = true, others = false, automatic = false))
+        assertFalse(pauseByButtons(ButtonPath.SERVICE, audio = false, others = false, automatic = false))
+        assertFalse(pauseByButtons(ButtonPath.SERVICE, audio = true, others = true, automatic = true))
+        // NWD: Android no ve su audio; la del botón sí, la de cambiar de método no.
+        assertTrue(pauseByButtons(ButtonPath.RECEIVER, audio = false, others = false, automatic = false))
+        assertFalse(pauseByButtons(ButtonPath.RECEIVER, audio = true, others = false, automatic = true))
+    }
+
+    @Test
     fun report68EAD2_playIsNotSentIfItAlreadySounds() {
-        fun sounds(session: Boolean = false, audio: Boolean = false, others: Boolean = false, readable: Boolean = true) =
-            factoryMusicSounds(session, audio, others, readable)
+        fun sounds(session: Boolean = false, audio: Boolean = false, others: Boolean = false, readable: Boolean = true, phone: Boolean = false) =
+            factoryMusicSounds(session, audio, others, readable, phone)
         assertFalse(sounds())
         assertTrue(sounds(session = true))
         assertTrue(sounds(audio = true))
         // El audio es de otra app, o no se puede saber de quién.
         assertFalse(sounds(audio = true, others = true))
         assertFalse(sounds(audio = true, readable = false))
+        // El audio es del celular por Bluetooth: el play sí se manda. Si su propia sesión dice que suena, no.
+        assertFalse(sounds(audio = true, phone = true))
+        assertTrue(sounds(session = true, audio = true, phone = true))
     }
 
     @Test

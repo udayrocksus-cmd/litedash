@@ -612,7 +612,7 @@
     <string name="intro_no_image">Fără imagine, sigla LiteDash se construiește singură.</string>
     <string name="unit_kml">km/L</string>
     <string name="tile_gauge">Indicator</string>
-    <string name="tile_gauge_help">O citire a mașinii prin OBD: turații, temperatura motorului, combustibil, baterie, consum, presiune turbo, accelerație, ulei sau debit de combustibil</string>
+    <string name="tile_gauge_help">Prin OBD: turații, temperatură, combustibil, autonomie, tensiune, consum etc.</string>
     <string name="gauge_pick">Atinge ca să alegi ce arată</string>
     <string name="gauge_unsupported">Mașina ta nu raportează asta</string>
     <string name="speed_title">Viteză</string>
@@ -640,6 +640,10 @@
     <string name="gauge_throttle_tag">PEDALĂ</string>
     <string name="gauge_oil">Temp. ulei</string>
     <string name="gauge_oil_tag">ULEI</string>
+    <string name="gauge_range">Autonomie</string>
+    <string name="gauge_range_tag">AUTONOMIE</string>
+    <string name="gauge_range_help">Cât de departe ajungi cu combustibilul rămas, la consumul din ultimii 200 km. Primul număr apare după câțiva kilometri. Are nevoie de capacitatea rezervorului: Atelier → Adaptor → Combustibil, în litri sau galoane.</string>
+    <string name="gauge_range_no_tank">Lipsește rezervorul</string>
     <string name="gauge_fuel_rate">Debit combustibil</string>
     <string name="gauge_fuel_rate_tag">ACUM</string>
     <string name="sensor_fuel_trim_short">Corecție amestec (termen scurt)</string>
@@ -950,9 +954,6 @@
     <string name="tires_alerts_help">Anvelopele se citesc și când nu sunt pe ecran, ca să fii avertizat la timp</string>
     <string name="tires_on_home">Pe ecranul principal</string>
     <string name="tires_tile_hint">Widgetul Anvelope se poate adăuga și din Setări → Acasă și aspect → Acasă sau când aranjezi ecranul principal</string>
-    <string name="tires_car_tap">Atingerea mașinii</string>
-    <string name="tires_car_tap_big">O arată mare</string>
-    <string name="tires_car_tap_tires">Îi arată anvelopele</string>
     <string name="tires_on_car">Pe mașină</string>
     <string name="tires_on_car_wheels">Pe roți</string>
     <string name="tires_on_car_corners">În colțuri</string>
@@ -1081,6 +1082,7 @@
     <string name="service_distance_since">Parcurs de la ultima revizie</string>
     <string name="service_distance_due">E timpul pentru revizie (kilometraj)</string>
     <string name="service_distance_done_question">Marchezi revizia ca făcută? Distanța până la următoarea pornește de la zero.</string>
+    <string name="weather_offline">Fără internet pentru vreme</string>
     <string name="welcome_basics_title">Esențialul</string>
     <string name="welcome_basics">Cu acestea, harta și muzica funcționează din prima zi. Le poți permite și mai târziu din Setări.</string>
     <string name="welcome_location_help">Pentru hartă, viteza ta și vreme.</string>
@@ -1089,4 +1091,28 @@
     <string name="speed_correction">Corecția vitezometrului</string>
     <string name="speed_correction_help">Schimbă doar numărul pe care îl vezi, ca să se potrivească cu bordul.</string>
     <string name="speed_correction_value">%1$s%%</string>
+    <string name="own_title">Citirile tale</string>
+    <string name="own_help">Pentru cine știe codul unei citiri pe care mașina o oferă și LiteDash nu o include. Se trimit doar cereri de citire; „Testează” arată ce răspunde mașina.</string>
+    <string name="own_add">Adaugă o citire</string>
+    <string name="own_name">Nume</string>
+    <string name="own_command">Cod (ex. 22F40D)</string>
+    <string name="own_formula">Formulă (ex. A-40)</string>
+    <string name="own_unit">Unitate</string>
+    <string name="own_test">Testează</string>
+    <string name="own_bad_command">Codul nu poate fi trimis: doar cereri de citire (încep cu 01, 09, 21 sau 22).</string>
+    <string name="own_bad_formula">Formula nu poate fi înțeleasă. Folosește A, B, C… pentru octeții răspunsului.</string>
+    <string name="own_testing">Se întreabă mașina…</string>
+    <string name="own_result">%1$s · %2$s</string>
+    <string name="own_no_value">Mașina a răspuns, dar formula nu dă un număr: %1$s</string>
+    <string name="own_rejected">Mașina a respins acest cod (%1$s)</string>
+    <string name="own_silent">Mașina nu a răspuns (%1$s)</string>
+    <string name="own_unavailable">Nu s-a putut întreba: verifică dacă scanerul mai este conectat.</string>
+    <string name="own_remove_question">Elimini „%1$s”?</string>
+    <string name="cameras">Camere</string>
+    <string name="camera_help">Vezi în direct camerele unității tale. Nimic nu se înregistrează și nu se salvează.</string>
+    <string name="camera_allow">Permite camera</string>
+    <string name="camera_none">Această unitate nu oferă aplicațiilor acces la camere.</string>
+    <string name="camera_n">Camera %1$d</string>
+    <string name="camera_turn">Rotește</string>
+    <string name="camera_failed">Nu s-a putut deschide. O folosește altă aplicație sau nu are semnal.</string>
 </resources>

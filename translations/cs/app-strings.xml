@@ -617,7 +617,7 @@
     <string name="intro_no_image">Bez obrázku se poskládá logo LiteDash.</string>
     <string name="unit_kml">km/l</string>
     <string name="tile_gauge">Budík</string>
-    <string name="tile_gauge_help">Hodnota z auta přes OBD: otáčky, teplota motoru, palivo, baterie, spotřeba, plnicí tlak, plyn, olej nebo průtok paliva</string>
+    <string name="tile_gauge_help">Přes OBD: otáčky, teplota, palivo, dojezd, napětí, spotřeba, turbo a další</string>
     <string name="gauge_pick">Klepni a vyber, co zobrazit</string>
     <string name="gauge_unsupported">Tvoje auto tohle nehlásí</string>
     <string name="speed_title">Rychlost</string>
@@ -645,6 +645,10 @@
     <string name="gauge_throttle_tag">PEDÁL</string>
     <string name="gauge_oil">Teplota oleje</string>
     <string name="gauge_oil_tag">OLEJ</string>
+    <string name="gauge_range">Dojezd</string>
+    <string name="gauge_range_tag">DOJEZD</string>
+    <string name="gauge_range_help">Kam dojedeš se zbývajícím palivem při spotřebě z posledních 200 km. První číslo se ukáže až po několika kilometrech. Potřebuje objem nádrže: Dílna → Adaptér → Palivo, v litrech nebo galonech.</string>
+    <string name="gauge_range_no_tank">Chybí objem nádrže</string>
     <string name="gauge_fuel_rate">Průtok paliva</string>
     <string name="gauge_fuel_rate_tag">TEĎ</string>
     <string name="sensor_fuel_trim_short">Korekce paliva (krátkodobá)</string>
@@ -958,9 +962,6 @@
     <string name="tires_alerts_help">Pneumatiky se čtou, i když nejsou na obrazovce, abys byl varován včas</string>
     <string name="tires_on_home">Na ploše</string>
     <string name="tires_tile_hint">Widget Pneumatiky přidáš také v Nastavení → Plocha a vzhled → Plocha nebo při uspořádání plochy</string>
-    <string name="tires_car_tap">Klepnutí na auto</string>
-    <string name="tires_car_tap_big">Zobrazit ho ve velkém</string>
-    <string name="tires_car_tap_tires">Zobrazit jeho pneumatiky</string>
     <string name="tires_on_car">Na autě</string>
     <string name="tires_on_car_wheels">Na kolech</string>
     <string name="tires_on_car_corners">V rozích</string>
@@ -1090,6 +1091,7 @@
     <string name="service_distance_since">Ujeto od posledního servisu</string>
     <string name="service_distance_due">Je čas na servis (ujetá vzdálenost)</string>
     <string name="service_distance_done_question">Označit servis jako hotový? Vzdálenost do dalšího se začne počítat znovu.</string>
+    <string name="weather_offline">Počasí: bez internetu</string>
     <string name="welcome_basics_title">Základ</string>
     <string name="welcome_basics">S tímhle funguje mapa i hudba od prvního dne. Povolit to můžeš i později v Nastavení.</string>
     <string name="welcome_location_help">Pro mapu, tvou rychlost a počasí.</string>
@@ -1098,4 +1100,28 @@
     <string name="speed_correction">Korekce tachometru</string>
     <string name="speed_correction_help">Mění jen zobrazené číslo, aby odpovídalo palubní desce.</string>
     <string name="speed_correction_value">%1$s%%</string>
+    <string name="own_title">Vlastní hodnoty</string>
+    <string name="own_help">Pro ty, kdo znají kód hodnoty, kterou jejich auto poskytuje a LiteDash ji nemá. Posílají se jen dotazy na čtení; „Vyzkoušet“ ukáže, co auto odpoví.</string>
+    <string name="own_add">Přidat hodnotu</string>
+    <string name="own_name">Název</string>
+    <string name="own_command">Kód (např. 22F40D)</string>
+    <string name="own_formula">Vzorec (např. A-40)</string>
+    <string name="own_unit">Jednotka</string>
+    <string name="own_test">Vyzkoušet</string>
+    <string name="own_bad_command">Tento kód nelze poslat: jen dotazy na čtení (začínají 01, 09, 21 nebo 22).</string>
+    <string name="own_bad_formula">Vzorci nelze porozumět. Pro bajty odpovědi použij A, B, C…</string>
+    <string name="own_testing">Ptám se auta…</string>
+    <string name="own_result">%1$s · %2$s</string>
+    <string name="own_no_value">Auto odpovědělo, ale vzorec nedává číslo: %1$s</string>
+    <string name="own_rejected">Auto tento kód odmítlo (%1$s)</string>
+    <string name="own_silent">Auto neodpovědělo (%1$s)</string>
+    <string name="own_unavailable">Dotaz se nepodařil: zkontroluj, jestli je skener stále připojený.</string>
+    <string name="own_remove_question">Odebrat „%1$s“?</string>
+    <string name="cameras">Kamery</string>
+    <string name="camera_help">Sleduj živě kamery svého displeje. Nic se nenahrává ani neukládá.</string>
+    <string name="camera_allow">Povolit kameru</string>
+    <string name="camera_none">Tento displej nezpřístupňuje kamery aplikacím.</string>
+    <string name="camera_n">Kamera %1$d</string>
+    <string name="camera_turn">Otočit</string>
+    <string name="camera_failed">Nepodařilo se ji otevřít. Používá ji jiná aplikace nebo nemá signál.</string>
 </resources>

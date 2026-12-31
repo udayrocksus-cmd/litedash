@@ -607,7 +607,7 @@
     <string name="intro_no_image">Utan bild byggs LiteDash-loggan upp.</string>
     <string name="unit_kml">km/L</string>
     <string name="tile_gauge">Mätare</string>
-    <string name="tile_gauge_help">Ett mätvärde från bilen via OBD: varvtal, motortemperatur, bränsle, batteri, förbrukning, laddtryck, gaspedal, olja eller bränsleflöde</string>
+    <string name="tile_gauge_help">Via OBD: varvtal, temperatur, bränsle, räckvidd, spänning, förbrukning m.m.</string>
     <string name="gauge_pick">Tryck för att välja vad som visas</string>
     <string name="gauge_unsupported">Din bil rapporterar inte det här</string>
     <string name="speed_title">Hastighet</string>
@@ -635,6 +635,10 @@
     <string name="gauge_throttle_tag">PEDAL</string>
     <string name="gauge_oil">Oljetemp</string>
     <string name="gauge_oil_tag">OLJA</string>
+    <string name="gauge_range">Räckvidd</string>
+    <string name="gauge_range_tag">RÄCKVIDD</string>
+    <string name="gauge_range_help">Så långt räcker bränslet du har kvar, med förbrukningen från de senaste 200 km. Den första siffran visas efter några kilometer. Kräver tankens storlek: Verkstad → Adapter → Bränsle, i liter eller gallon.</string>
+    <string name="gauge_range_no_tank">Tankstorlek saknas</string>
     <string name="gauge_fuel_rate">Bränsleflöde</string>
     <string name="gauge_fuel_rate_tag">NU</string>
     <string name="sensor_fuel_trim_short">Bränslekorrigering (kort)</string>
@@ -942,9 +946,6 @@
     <string name="tires_alerts_help">Däcken läses även när de inte syns, så att du varnas i tid</string>
     <string name="tires_on_home">På startskärmen</string>
     <string name="tires_tile_hint">Däck-widgeten kan också läggas till i Inställningar → Start &amp; utseende → Start eller när du ordnar startskärmen</string>
-    <string name="tires_car_tap">Tryck på bilen</string>
-    <string name="tires_car_tap_big">Visa den stort</string>
-    <string name="tires_car_tap_tires">Visa dess däck</string>
     <string name="tires_on_car">På bilen</string>
     <string name="tires_on_car_wheels">På hjulen</string>
     <string name="tires_on_car_corners">I hörnen</string>
@@ -1072,6 +1073,7 @@
     <string name="service_distance_since">Kört sedan senaste servicen</string>
     <string name="service_distance_due">Dags för service (körsträcka)</string>
     <string name="service_distance_done_question">Markera servicen som klar? Sträckan till nästa börjar om.</string>
+    <string name="weather_offline">Inget internet för vädret</string>
     <string name="welcome_basics_title">Grunderna</string>
     <string name="welcome_basics">Med dessa fungerar kartan och musiken från första dagen. Du kan också tillåta dem senare i Inställningar.</string>
     <string name="welcome_location_help">För kartan, din hastighet och vädret.</string>
@@ -1080,4 +1082,28 @@
     <string name="speed_correction">Korrigering av hastighetsmätaren</string>
     <string name="speed_correction_help">Ändrar bara siffran du ser, så att den stämmer med din instrumentbräda.</string>
     <string name="speed_correction_value">%1$s%%</string>
+    <string name="own_title">Egna mätvärden</string>
+    <string name="own_help">För dig som kan koden till ett mätvärde som bilen ger men som inte finns i LiteDash. Bara läsförfrågningar skickas; ”Testa” visar vad bilen svarar.</string>
+    <string name="own_add">Lägg till mätvärde</string>
+    <string name="own_name">Namn</string>
+    <string name="own_command">Kod (t.ex. 22F40D)</string>
+    <string name="own_formula">Formel (t.ex. A-40)</string>
+    <string name="own_unit">Enhet</string>
+    <string name="own_test">Testa</string>
+    <string name="own_bad_command">Koden kan inte skickas: bara läsförfrågningar (de börjar med 01, 09, 21 eller 22).</string>
+    <string name="own_bad_formula">Formeln går inte att förstå. Använd A, B, C… för svarets byte.</string>
+    <string name="own_testing">Frågar bilen…</string>
+    <string name="own_result">%1$s · %2$s</string>
+    <string name="own_no_value">Bilen svarade, men formeln ger inget tal: %1$s</string>
+    <string name="own_rejected">Bilen avvisade koden (%1$s)</string>
+    <string name="own_silent">Bilen svarade inte (%1$s)</string>
+    <string name="own_unavailable">Det gick inte att fråga: kontrollera att läsaren fortfarande är ansluten.</string>
+    <string name="own_remove_question">Ta bort ”%1$s”?</string>
+    <string name="cameras">Kameror</string>
+    <string name="camera_help">Se bilstereons kameror live. Inget spelas in eller sparas.</string>
+    <string name="camera_allow">Tillåt kamera</string>
+    <string name="camera_none">Den här bilstereon ger inte appar tillgång till kameror.</string>
+    <string name="camera_n">Kamera %1$d</string>
+    <string name="camera_turn">Rotera</string>
+    <string name="camera_failed">Det gick inte att öppna. En annan app använder kameran eller så saknas signal.</string>
 </resources>
