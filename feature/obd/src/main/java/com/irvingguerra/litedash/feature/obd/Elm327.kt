@@ -1,6 +1,7 @@
 package com.irvingguerra.litedash.feature.obd
 
 import java.io.Closeable
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -40,9 +41,10 @@ class Elm327(
     /**
      * Respuesta del adaptador ya en mayúsculas y sin espacios, renglón por renglón. Si el adaptador avisa que busca
      * el protocolo o inicia el bus ("SEARCHING...", "BUS INIT"), el plazo crece a [BUSY_TIMEOUT_MS]: un auto K-line
-     * tarda varios segundos y cortarlo con otra orden lo interrumpe.
+     * tarda varios segundos y cortarlo con otra orden lo interrumpe. Si pasado [timeoutMs] sigue buscando, avisa una vez
+     * con [onSearching] (en este hilo) y sigue esperando.
      */
-    fun command(cmd: String, timeoutMs: Long = 3_000): List<String> {
+    fun command(cmd: String, timeoutMs: Long = 3_000, onSearching: (() -> Unit)? = null): List<String> {
         // Lo que haya quedado de un comando que expiró (su ">" tardío) se tira: si no, el
         // siguiente leería esa respuesta y todas quedarían desfasadas.
         while (link.input.available() > 0) link.input.read()
@@ -51,10 +53,18 @@ class Elm327(
         val text = StringBuilder()
         val start = now()
         var deadline = start + timeoutMs
+        var notice = onSearching
         while (true) {
-            val left = deadline - now()
+            val t = now()
+            val left = deadline - t
             if (left <= 0) throw ObdException(ObdError.ADAPTER_SILENT, "sin respuesta a $cmd")
-            val b = link.next(left) ?: continue
+            // Plazo crecido y el normal ya pasó: sigue buscando al auto.
+            val untilNotice = start + timeoutMs - t
+            if (notice != null && untilNotice <= 0) {
+                notice()
+                notice = null
+            }
+            val b = link.next(if (notice != null) minOf(left, untilNotice) else left) ?: continue
             if (b < 0) throw ObdException(ObdError.CONNECTION_LOST, "se cerró en $cmd")
             val c = b.toChar()
             if (c == '>') break
@@ -68,22 +78,28 @@ class Elm327(
 
     /**
      * Prepara el adaptador: reinicia, sin eco ni espacios, protocolo automático, y
-     * despierta la computadora del auto. Devuelve la versión del adaptador.
+     * despierta la computadora del auto. Devuelve la versión del adaptador. Sin [reset] no se reinicia: pide la versión
+     * ("ATI") y regresa todo a lo de fábrica ("ATD"); es para los que cortan la conexión al reiniciarse ([ResetCuts]).
      */
-    fun init(): String {
+    fun init(reset: Boolean = true): String {
         // La respuesta llega sin espacios ("ELM327V1.5"): se le regresa el suyo para mostrarla.
         // Hay clones que no contestan al reinicio y sí a lo demás: sin versión, se sigue.
+        val hello = if (reset) "ATZ" else "ATI"
         val version = try {
-            command("ATZ", 4_000).lastOrNull()?.replace("ELM327V", "ELM327 v") ?: ""
-        } catch (x: ObdException) {
-            if (x.kind != ObdError.ADAPTER_SILENT) throw x
-            log("ATZ sin respuesta")
+            command(hello, 4_000).lastOrNull()?.replace("ELM327V", "ELM327 v") ?: ""
+        } catch (x: IOException) {
+            if (x !is ObdException || x.kind != ObdError.ADAPTER_SILENT) {
+                cutAtHello = true
+                throw x
+            }
+            log("$hello sin respuesta")
             // Hay clones lentos que mandan su versión (y su ">") después: se espera un poco más a que se callen y
             // se resincroniza; si no, ese ">" tardío cerraría ATE0 y cada orden leería la respuesta de la anterior.
             settle(ATZ_GRACE_MS, ATZ_GRACE_MS + SETTLE_MAX_MS)
             resync()
             ""
         }
+        if (!reset) command("ATD")
         for (c in listOf("ATE0", "ATL0", "ATS0", "ATH0", "ATAT1", "ATSP0")) command(c)
         // La primera consulta busca el protocolo del auto (puede tardar unos segundos).
         var probe = command("0100", 10_000)
@@ -100,6 +116,10 @@ class Elm327(
         return version
     }
 
+    /** La conexión se cerró en la primera orden de [init]. */
+    var cutAtHello = false
+        private set
+
     /** Lo que contestó el auto al primer "0100" (para los reportes). */
     var firstReply: List<String> = emptyList()
         private set
@@ -107,11 +127,12 @@ class Elm327(
     /**
      * Datos del modo 01 para [pid] (sin el "41 PID"); null si el auto no lo da ("NO DATA", "?", "STOPPED"…).
      * Si llegó la respuesta de OTRO PID, la entrada quedó desfasada (un ">" tardío): se descarta y se resincroniza.
+     * [onSearching]: el adaptador lleva rato buscando al auto (ver [command]).
      */
-    fun pid(pid: Int): IntArray? {
+    fun pid(pid: Int, onSearching: (() -> Unit)? = null): IntArray? {
         retryRestore()
         val head = "41%02X".format(pid)
-        val lines = command("01%02X".format(pid))
+        val lines = command("01%02X".format(pid), onSearching = onSearching)
         afterHead(head, lines)?.let { return hexBytes(it) }
         // Con o sin encabezados que el clon no quitó ("7E8 06 41 0C…").
         if (afterHead("41", lines) != null) resync()
@@ -146,11 +167,12 @@ class Elm327(
     /**
      * La pregunta de un dato propio ([OwnPid]), ya revisada ([command] = [ownCommand]). Si nadie contesta en [timeoutMs] se
      * resincroniza: con el adaptador vivo, el que calló es el auto; si tampoco él contesta, no se pudo preguntar.
+     * [onSearching]: el adaptador lleva rato buscando al auto (ver [command]).
      */
-    fun own(p: OwnPid, command: String, timeoutMs: Long): OwnResult {
+    fun own(p: OwnPid, command: String, timeoutMs: Long, onSearching: (() -> Unit)? = null): OwnResult {
         retryRestore()
         val lines = try {
-            command(command, timeoutMs)
+            command(command, timeoutMs, onSearching)
         } catch (x: ObdException) {
             if (x.kind != ObdError.ADAPTER_SILENT) throw x
             log("dato propio $command: ${x.message}")
@@ -298,13 +320,39 @@ class Elm327(
     }
 
     /** Códigos de falla: "03" guardados, "07" pendientes, "0A" permanentes. */
-    fun troubleCodes(mode: String): List<String> = parseTroubleCodes(mode, command(mode, 5_000))
+    fun troubleCodes(mode: String): List<String> {
+        val lines = command(mode, 5_000)
+        val codes = parseTroubleCodes(mode, lines)
+        // Lo seguro de la primera respuesta se suma: la segunda pudo perder a alguna computadora.
+        return askedApart(mode, lines)?.let { (parseTroubleCodes(mode, it) + codes).distinct() } ?: codes
+    }
+
+    /**
+     * Si en [lines] se mezclaron las respuestas largas de dos computadoras, [cmd] otra vez con encabezados (dicen de
+     * quién es cada trama). null si no hizo falta o no se pudo. Solo entonces: los demás autos siguen como siempre.
+     */
+    private fun askedApart(cmd: String, lines: List<String>): List<String>? {
+        if (carMessages(lines)?.sure != false) return null
+        log("$cmd: respuestas mezcladas")
+        return try {
+            if (command("ATH1").any { it == "?" }) null else command(cmd, 5_000)
+        } catch (x: ObdException) {
+            if (x.kind != ObdError.ADAPTER_SILENT) throw x
+            resync()
+            null
+        } finally {
+            restoreOne("ATH0")
+        }
+    }
 
     /** Borra códigos y apaga la luz de falla (también reinicia los monitores). */
     fun clearCodes(): Boolean = afterHead("44", command("04", 5_000)) != null
 
     /** El número de serie del auto (17 caracteres), si lo da. */
-    fun vin(): String? = parseVin(command("0902", 5_000))
+    fun vin(): String? {
+        val lines = command("0902", 5_000)
+        return parseVin(lines) ?: askedApart("0902", lines)?.let(::parseVin)
+    }
 
     /** Voltaje en el conector OBD (la batería), medido por el adaptador. */
     fun voltage(): Float? = command("ATRV").firstOrNull()?.removeSuffix("V")?.toFloatOrNull()
@@ -330,6 +378,38 @@ internal fun joinedReply(lines: List<String>): String = lines
     .filterNot { MULTI_LENGTH.matches(it) }
     .joinToString("") { it.replace(MULTI_INDEX, "") }
 
+/**
+ * Los escáneres que cortan la conexión al recibir "ATZ" (Wi-Fi baratos): LiteDash repetía lo mismo en cada intento y no
+ * conectaba nunca. Tras [LIMIT] cortes seguidos ahí, a ese ([saved]) ya no se le reinicia. Si tampoco aguanta sin
+ * reiniciar, se olvida y se vuelve a lo de siempre.
+ */
+internal class ResetCuts(private val saved: () -> String?, private val save: (String?) -> Unit) {
+    private var last: String? = null
+    private var cuts = 0
+
+    /** ¿Se reinicia a [scanner] al conectar? */
+    fun reset(scanner: String) = saved() != scanner
+
+    /** Terminó un intento con [scanner]: [cut] = se cerró en la primera orden. Devuelve true si justo ahora se aprendió. */
+    fun tried(scanner: String, cut: Boolean): Boolean {
+        if (!cut || scanner != last) cuts = 0
+        last = scanner
+        if (!cut) return false
+        if (!reset(scanner)) {
+            save(null)
+            return false
+        }
+        if (++cuts < LIMIT) return false
+        cuts = 0
+        save(scanner)
+        return true
+    }
+
+    private companion object {
+        const val LIMIT = 2
+    }
+}
+
 /** Resincronizar: silencio que basta para dar la entrada por limpia, lo más que se espera ese silencio y el plazo del "ATI". */
 private const val QUIET_MS = 150L
 private const val SETTLE_MAX_MS = 1_500L
@@ -350,10 +430,6 @@ private fun busy(text: CharSequence) = text.contains("SEARCHING") || text.contai
 /** Lo que dice el ELM cuando el auto no contesta (contacto apagado, protocolo que no sirve). */
 private fun carError(line: String) = CAR_ERRORS.any { it in line }
 private val CAR_ERRORS = listOf("NODATA", "UNABLE", "ERROR", "STOPPED", "BUSINIT", "BUSBUSY")
-
-/** El renglón con el largo de una respuesta en varias tramas ("00A") y el número de cada trama ("1:"). */
-private val MULTI_LENGTH = Regex("[0-9A-F]{3}")
-private val MULTI_INDEX = Regex("^[0-9A-F]:")
 
 /**
  * Los datos que siguen de [head] ("410C") en la respuesta. Lo normal: el renglón empieza con [head].
@@ -405,18 +481,17 @@ internal fun hexBytes(hex: String): IntArray? {
 
 /**
  * Respuesta de los modos 03/07/0A a códigos "P0301". En CAN viene primero cuántos códigos son
- * (con tres o más, en varias tramas: "00A", "0:4304…", "1:…"); en los protocolos viejos no: se
+ * (con tres o más, en varias tramas: [carMessages]); en los protocolos viejos no: se
  * nota en que los bytes son nones. Un clon que deja encabezados también se entiende.
  */
 internal fun parseTroubleCodes(mode: String, lines: List<String>): List<String> {
     val head = "%02X".format(mode.toInt(16) + 0x40)
-    val long = if (lines.any { MULTI_INDEX.containsMatchIn(it) }) {
-        lines.filterNot { MULTI_LENGTH.matches(it) }.joinToString("") { it.replace(MULTI_INDEX, "") }
-    } else joinHeadedFrames(lines)
-    if (long != null) {
-        // Una sola respuesta larga: el byte de cuenta dice cuántos pares valen (lo demás es relleno).
-        val bytes = long.substringAfter(head, "").let { hexBytes(it.dropLast(it.length % 2)) } ?: return emptyList()
-        return codesOf(bytes.drop(1).take((bytes.firstOrNull() ?: 0) * 2))
+    carMessages(lines)?.let { all ->
+        // CAN: el primer byte dice cuántos pares valen (lo demás es relleno).
+        return all.each.filter { it.startsWith(head) }.flatMap { message ->
+            val bytes = hexBytes(message.substring(head.length).let { it.dropLast(it.length % 2) }) ?: return@flatMap emptyList()
+            codesOf(bytes.drop(1).take((bytes.firstOrNull() ?: 0) * 2))
+        }.distinct()
     }
     return lines.flatMap { line ->
         val data = if (line.startsWith(head)) line.substring(head.length) else afterHead(head, listOf(line))
@@ -425,38 +500,21 @@ internal fun parseTroubleCodes(mode: String, lines: List<String>): List<String> 
     }.distinct()
 }
 
-/** Pares de bytes a códigos ("P0301"); los pares en cero son relleno. */
-private fun codesOf(bytes: List<Int>): List<String> = bytes.chunked(2).mapNotNull { pair ->
-    val a = pair[0]
-    val b = pair.getOrElse(1) { 0 }
+/** Pares de bytes a códigos ("P0301"); los pares en cero son relleno y uno a medias (trama perdida) no cuenta. */
+private fun codesOf(bytes: List<Int>): List<String> = bytes.chunked(2).filter { it.size == 2 }.mapNotNull { (a, b) ->
     if (a == 0 && b == 0) null else "%c%d%X%02X".format("PCBU"[a shr 6], (a shr 4) and 0x3, a and 0xF, b)
 }.distinct()
 
-/**
- * Una respuesta larga de un clon que deja encabezados CAN ("7E8 10 14 49 02…", "7E8 21 …"): sus
- * datos ya unidos (sin encabezado ni número de trama); null si no es eso.
- */
-internal fun joinHeadedFrames(lines: List<String>): String? {
-    for (size in CAN_HEADERS) {
-        // La primera trama viene llena (8 bytes): así un renglón normal sin encabezado no se confunde.
-        val first = lines.firstOrNull { it.length == size + 16 && it[size] == '1' } ?: continue
-        val total = first.substring(size + 1, size + 4).toIntOrNull(16) ?: continue
-        val data = StringBuilder(first.substring(size + 4))
-        for (line in lines) {
-            if (line !== first && line.length > size + 2 && line[size] == '2' && line.startsWith(first.substring(0, size))) data.append(line.substring(size + 2))
-        }
-        if (total > 0 && data.length >= total * 2) return data.substring(0, total * 2)
-    }
-    return null
-}
-
 private val VIN_CHARS = ('0'..'9') + ('A'..'Z') - setOf('I', 'O', 'Q')
 
-/** VIN del modo 09 PID 02: viene en varios renglones ("0:", "1:"…) o en uno. */
+/** VIN del modo 09 PID 02: viene en varias tramas o, en los protocolos viejos, en varios renglones "4902…". */
 internal fun parseVin(lines: List<String>): String? {
-    val joined = lines.filter { it.contains(':') || it.startsWith("49") }
-        .joinToString("") { it.substringAfter(':') }
-        .takeIf { "4902" in it } ?: joinHeadedFrames(lines) ?: return null
+    // Dos computadoras suelen dar el mismo: los renglones repetidos son uno.
+    val all = carMessages(lines.distinct()) ?: return vinOf(lines.filter { it.startsWith("49") }.joinToString(""))
+    return all.each.firstNotNullOfOrNull(::vinOf)
+}
+
+private fun vinOf(joined: String): String? {
     val start = joined.indexOf("4902")
     if (start < 0) return null
     // Después de "4902" viene un byte con el número de mensaje y luego los caracteres.

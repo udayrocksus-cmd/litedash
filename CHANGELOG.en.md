@@ -3,6 +3,54 @@
 What people using LiteDash notice, in English. The full history (in Spanish) is in [CHANGELOG.md](CHANGELOG.md).
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions [SemVer](https://semver.org/).
 
+## [1.15.27] - 2027-01-01
+
+### Added
+- **Page arrows in the bar:** if your home has two or more pages, switch pages with a tap, no swiping. Turn them off in Settings → Home & look → Bar.
+- **Arrange without dragging:** while arranging the home, tap a widget and move or resize it with buttons.
+- **Undo a template:** if you apply one and don't like it, go back to your previous home with a tap.
+- **Fuel spending:** enter the price and see how much you have spent today, this week, this month and on each trip. It is in Workshop → Trips and hours, with “Log trips” on. It is approximate: it comes from what the scanner reads.
+- **Search in Settings:** type what you need and go straight to it.
+- **Your own scanner data on the home:** put it in the Gauge widget. You can also import your Torque list.
+- **A widget that opens one screen of another app**, such as its equalizer.
+
+### Fixed
+- **Gauges:** they no longer stay stuck on the last number when you turn the engine off.
+- **Scanners that dropped while connecting:** LiteDash now greets them differently and they connect.
+- **Route in a tunnel:** it no longer changes on its own because of a rough location when GPS is lost.
+- **Trip dates:** they correct themselves if the screen started with its clock behind.
+
+## [1.15.26] - 2026-12-31
+
+### Fixed
+- **Linking your phone:** if you accepted in LiteDash Connect after leaving Settings → Phone, the screen never connected. It now remembers you are linking it and connects on its own, even if the Wi-Fi dropped or LiteDash was closed.
+- **Trouble codes:** in cars where two computers answer, some codes could be missing or a wrong one could show. Now they are complete and correct.
+- **Internet radio:** if a station drops for a moment, it comes back on its own.
+- **Damaged song:** LiteDash skips it and goes on with the list instead of stopping.
+- **Scanner trips:** they are no longer lost if the screen loses power, or split if the scanner disconnects for a moment. A stop under 10 minutes counts as the same trip.
+- **Speed limit and speed cameras:** they now work on screens whose GPS does not send the speed. Before, the limit stayed fixed and cameras gave no alert without a route.
+
+## [1.15.25] - 2026-12-31
+
+### Changed
+- **Volume on NWD screens:** the bar, + and − now ask the radio's chip for the level, which is the one you hear, and check that it really changed. Once your radio responds, you can also drag the bar. If it does not respond, everything stays as before.
+
+## [1.15.24] - 2026-12-31
+
+### Changed
+- **Volume on TopWay screens:** on these screens the volume you hear belongs to the radio, not to Android, so LiteDash's control could not raise it. Now the bar, + and − move the radio's volume and the number uses its scale (for example, 0 to 30). If your radio does not respond, everything stays as before.
+
+## [1.15.23] - 2026-12-31
+
+### Changed
+- **Cameras:** if a camera opens but sends no picture, it now says so instead of staying black. If the picture arrives later (for example, when you shift into reverse), it shows on its own.
+- The report describes the connected USB devices and the installed DVR apps, to support USB DVR cameras.
+
+## [1.15.22] - 2026-12-31
+
+### Added
+- **Offline maps on your SD card or USB drive:** if your screen has another storage, Settings → Navigation → Offline shows "Save maps to". Tap the card and your maps move to it; from then on they are used and downloaded there. If they don't fit or something fails, they stay where they were. If you take the card out, LiteDash tells you and the maps come back on their own when you put it in again. The option only shows on screens that let apps save to their card or USB drive.
+
 ## [1.15.21] - 2026-12-31
 
 ### Added
