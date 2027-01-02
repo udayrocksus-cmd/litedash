@@ -4,6 +4,51 @@ Todos los cambios que nota quien usa LiteDash. Formato
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versiones
 [SemVer](https://semver.org/lang/es/).
 
+## [1.15.31] - 2027-01-02
+
+### Agregado
+- **Diseños nuevos:** Clásico, con tu auto al centro y lo que más usas abajo; Simple, con tu mapa, tu música y tu auto en tres columnas; y Esfera, con la música y la hora en círculos.
+- **Auto de fábrica nuevo:** más realista, en el color que elijas.
+- **Tu auto, un solo widget:** elige verlo en 3D, en carretera o desde arriba. También puede pasar solo a Carretera cuando avanzas.
+- **Reloj de manecillas y hora al centro:** opciones nuevas del widget Hora.
+- **Música a tu gusto:** widget redondo, portada sola, con fondo o que llena el widget, y botones minimalistas.
+- **Medidor «Arco fino»:** un estilo nuevo para cualquier medidor.
+
+### Cambiado
+- **Route, Cenit, Aro, Mosaico, Malecón, Cabina y Horizonte rediseñados:** más limpios y cada uno distinto. Si ya usas uno, tu inicio no cambia hasta que lo vuelvas a elegir.
+- **Menos Diseños repetidos:** Grafito, Nube, Neón, Pista y Esmeralda ya no salen en la lista. Si usas uno, lo conservas.
+- **Claro y oscuro:** Clásico, Simple, Route y otros cambian solos con el día y la noche.
+
+### Corregido
+- **Mapa chico:** el nombre de la calle ya no se encima con Casa, Trabajo ni tu flecha.
+- **Sin permiso de ubicación:** el botón dice qué activa y el título del mapa ya no se corta.
+- **Fecha de arriba:** con tarjetas de vidrio y una foto de fondo clara, la fecha de arriba podía quedar del mismo gris que la foto al abrir LiteDash. Además, el fondo ya se lee una sola vez y ocupa menos memoria.
+
+## [1.15.30] - 2027-01-01
+
+### Agregado
+- **DVR USB (en prueba):** si tu DVR se conecta por USB y se ve como una memoria (las de la app «HD DVR»), LiteDash la enseña en vivo en Ajustes → Cámaras. También ves sus videos con sonido, los guardas en tu pantalla, los archivas y eliges cuánto dura cada uno. Por ahora solo en Android 10 o anterior. Cierra la app de la DVR antes de usarla.
+- **Widget Cámara:** tu cámara o DVR en vivo en el inicio. Avisa si la DVR no está grabando.
+
+## [1.15.29] - 2027-01-01
+
+### Agregado
+- **Canción del celular en pantallas TopWay:** con la música por Bluetooth, LiteDash lee el título y el artista de la app Bluetooth de la pantalla, aunque Android no los dé.
+- **Encuentra tu auto en más pantallas:** guarda el lugar en cuanto el auto se apaga también en NWD, Microntek, GLSX, XY y TopWay. Necesita LiteDash Connect conectado.
+
+### Corregido
+- **Waze o Maps solo abiertos:** su aviso de «En ejecución» ya no sale como si fuera la siguiente vuelta.
+
+## [1.15.28] - 2027-01-01
+
+### Agregado
+- **¿Seguir con tu ruta?:** si la pantalla se apaga a medio camino, al volver te pregunta si quieres seguir. «Seguir» calcula la ruta desde donde estás y «Terminar» la olvida.
+
+### Cambiado
+- **Radio por internet:** si se va la señal, insiste unos 5 minutos antes de rendirse.
+- **Códigos del motor:** si tu auto no contesta, ahora dice «Tu auto no dio respuesta» en vez de «Sin códigos de falla».
+- **Aviso de batería:** cuando el voltaje lo mide el escáner y no el auto, se enseña pero ya no avisa, porque algunos escáneres miden mal.
+
 ## [1.15.27] - 2027-01-01
 
 ### Agregado

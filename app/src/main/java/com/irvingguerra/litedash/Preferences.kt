@@ -178,6 +178,7 @@ internal object PrefKeys {
     const val CAMERA_MODULE = "camera_module"
     const val CAMERA_ID = "camera_id"
     const val CAMERA_TURN = "camera_turn"
+    const val DVR_MINUTES = "dvr_minutes"
     const val SPEED_UNITS = "speed_units"
     const val TEMP_UNITS = "temp_units"
 }
@@ -476,8 +477,8 @@ class Preferences(context: Context) {
             // Tus favoritas de la barra empiezan vacías (antes se sugerían las instaladas, y quien ya tenía LiteDash las
             // conserva).
             putString(PrefKeys.DOCK, "")
-            // Arranca con el Diseño de fábrica (sus colores ya son los de fábrica; su fondo se baja cuando haya internet).
-            // Quien actualiza no ve nada distinto.
+            // Arranca con el Diseño de fábrica (sus colores los pone LiteDashApp; su fondo, si lleva, se baja cuando haya
+            // internet). Quien actualiza no ve nada distinto.
             putString(PrefKeys.DESIGN, FACTORY_DESIGN.id)
             FACTORY_DESIGN.wallpaper?.let { putString(PrefKeys.DESIGN_WALLPAPER, currentWallpaper(it)) }
         }
@@ -961,6 +962,9 @@ class Preferences(context: Context) {
 
     /** Giro de la imagen de la cámara, en grados (0, 90, 180, 270): cada pantalla monta las suyas distinto. */
     var cameraTurn by int(PrefKeys.CAMERA_TURN, 0)
+
+    /** Minutos de cada video de la DVR USB; 0 = los que ella traiga. */
+    var dvrMinutes by int(PrefKeys.DVR_MINUTES, 0)
 
     /** Aviso arriba del inicio cuando una llanta tiene problema. */
     var tiresBanner by bool(PrefKeys.TIRES_BANNER, true)
